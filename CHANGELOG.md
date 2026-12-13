@@ -1,0 +1,12 @@
+# CHANGELOG
+## v0.1.0 — M01 核心戰鬥與開發環境（2026-12-14，台灣）
+- 原創 Phaser 科幻戰場、4800×4800 地圖、障礙、攝影機、雷達、坦克機身及砲塔。
+- 移動、射擊、固定步長、空間分區、投射物池及生命週期、受擊粒子／閃光、原創合成音效。
+- 三種資源擊碎與實際拾取、連續升級、Lv.40 / 39 點、六種唯一技能及 AI 相同規則。
+- 5 名獨立 AI；另實作 50 輛 M01 AI 壓力情境，非 M02。
+- 桌面及手機雙指搖桿、暫停、死亡重來、技能配點、畫質切換；原創 UI。
+- 建立鎖定依賴、GitHub Pages Actions、README、AGENTS、PLAN、DESIGN（原 GDD 20 頁全文）、ASSET_CREDITS。
+- 本機驗證：TypeScript 通過；Vitest 39/39；Vite 正式建置通過（JS 1.51 MB，gzip 約 350 KB）；Playwright 4/4，含桌面採集升級配點、雙指及直橫向、死亡重來、壓力。
+- 1280×720 Chromium Headless Shell 軟體 WebGL，AMD EPYC 9V74，固定 seed 7291，50 輛起始、約 9.32 模擬秒、末段 14 輛存活、峰值 92 投射物、末段 18、平均約 41.27 FPS；非手機真機。
+- 手機 844×390、390×844，Chromium 模擬觸控，非 iPhone 實機。首升目標與更長時間壓力仍需真人試玩；正式部署結果需查 GitHub Actions。
+- Notion 未指定，日誌僅 GitHub。

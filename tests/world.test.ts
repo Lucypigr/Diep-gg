@@ -1,0 +1,38 @@
+import {describe,it,expect} from 'vitest';
+import {World} from '../src/core/world';
+import {CONFIG,RESOURCES,OBSTACLES} from '../src/core/config';
+import {xpNeeded,progress,gain,buy,stats,BASE,SKILLS} from '../src/core/progression';
+import {BulletPool,Spatial} from '../src/core/spatial';
+import {idle,normalize} from '../src/core/input';
+import {decide} from '../src/core/ai';
+const fresh=()=>new World(11,0,0);
+describe('progression',()=>{
+ for(const [l,x] of [[1,30],[5,110],[10,250],[15,450],[20,730],[25,1050],[30,1450],[35,1850],[39,2200]])it('XP anchor '+l,()=>expect(xpNeeded(l)).toBe(x));
+ it('monotonic',()=>{for(let i=1;i<39;i++)expect(xpNeeded(i+1)).toBeGreaterThan(xpNeeded(i));});
+ it('large pickup levels multiple times',()=>{const p=progress();expect(gain(p,100)).toBe(2);expect(p.level).toBe(3);expect(p.points).toBe(2);});
+ it('cap 40 and 39 points',()=>{const p=progress();gain(p,1e9);expect(p.level).toBe(40);expect(p.points).toBe(39);expect(p.earned).toBe(39);expect(p.xp).toBe(0);expect(gain(p,100)).toBe(0);});
+ it('no skills without points',()=>expect(buy(progress(),'armor')).toBe(false));
+ for(const s of SKILLS)it('skill applied once: '+s.id,()=>{const p=progress();gain(p,1e9);expect(buy(p,s.id)).toBe(true);expect(buy(p,s.id)).toBe(false);expect(p.points).toBe(38);const after=stats(p);expect(after).not.toEqual(BASE);});
+ it('six effects and unused points',()=>{const p=progress();gain(p,1e9);SKILLS.forEach(s=>buy(p,s.id));const a=stats(p);expect(a.interval).toBeLessThan(BASE.interval);expect(a.bulletSpeed).toBeGreaterThan(BASE.bulletSpeed);expect(a.damage).toBeGreaterThan(BASE.damage);expect(a.bulletRadius).toBeGreaterThan(BASE.bulletRadius);expect(a.pierce).toBe(1);expect(a.maxHp).toBe(130);expect(a.speed).toBeGreaterThan(BASE.speed);expect(p.points).toBe(33);});
+});
+describe('simulation',()=>{
+ it('normalizes diagonal',()=>expect(Math.hypot(normalize(1,1).x,normalize(1,1).y)).toBeCloseTo(1));
+ it('accelerates and input reset decelerates',()=>{const w=fresh(),p=w.player;const start=p.x;p.command={mx:1,my:0,aim:1,fire:false};for(let i=0;i<60;i++)w.step();expect(p.x).toBeGreaterThan(start+150);expect(p.body).toBe(0);expect(p.aim).toBe(1);w.clearInput();for(let i=0;i<60;i++)w.step();expect(p.vx).toBe(0);expect(p.command).toEqual(idle(1));});
+ it('limits bounds',()=>{const w=fresh();w.player.x=25;w.player.command={mx:-1,my:0,aim:0,fire:false};for(let i=0;i<60;i++)w.step();expect(w.player.x).toBe(24);});
+ it('obstacles are solid',()=>{const w=fresh(),o=OBSTACLES[0];w.player.x=o.x-o.r-25;w.player.y=o.y;w.player.command={mx:1,my:0,aim:0,fire:false};for(let i=0;i<60;i++)w.step();expect(w.player.x).toBeLessThanOrEqual(o.x-o.r-24+.01);});
+ it('shot interval and lifetime',()=>{const w=fresh();expect(w.shoot(w.player)).toBe(true);expect(w.shoot(w.player)).toBe(false);for(let i=0;i<20;i++)w.step();expect(w.shoot(w.player)).toBe(true);for(let i=0;i<90;i++)w.step();expect(w.bullets.count).toBe(0);});
+ it('bullet hits target and is recycled',()=>{const w=fresh(),r=w.addRock(0,{x:530,y:420});w.shoot(w.player);for(let i=0;i<20;i++)w.step();expect(r.hp).toBe(8);expect(w.bullets.count).toBe(0);expect(w.bullets.free.length).toBe(1);});
+ it('resource break spawns XP but does not award remotely',()=>{const w=fresh(),r=w.addRock(1,{x:700,y:420});w.damage(r,99,w.player.id);expect(w.player.progress.xp).toBe(0);expect(w.loot[0].xp).toBe(30);w.step();expect(w.player.progress.level).toBe(1);w.player.x=700;w.step();expect(w.player.progress.level).toBe(2);expect(w.loot.length).toBe(0);w.step();expect(w.player.progress.points).toBe(1);});
+ it('every resource type has different shape radius and XP',()=>{expect(RESOURCES.map(r=>r.xp)).toEqual([10,30,100]);expect(new Set(RESOURCES.map(r=>r.r)).size).toBe(3);});
+ it('resource respawn after delay',()=>{const w=fresh(),r=w.addRock(0,{x:700,y:420});w.damage(r,99,w.player.id);for(let i=0;i<60*10;i++)w.step();expect(w.rocks.length).toBe(1);});
+ it('piercing hits two different rocks once',()=>{const w=fresh();gain(w.player.progress,30);w.purchase(w.player,'pierce');const a=w.addRock(0,{x:480,y:420}),b=w.addRock(0,{x:540,y:420});w.shoot(w.player);for(let i=0;i<30;i++)w.step();expect(a.hp).toBe(8);expect(b.hp).toBe(8);});
+ it('armor raises current and max hp',()=>{const w=fresh();gain(w.player.progress,30);w.player.hp=55;w.purchase(w.player,'armor');expect(w.player.hp).toBe(85);expect(w.player.stats.maxHp).toBe(130);});
+ it('AI shares weapon stats and can target another AI',()=>{const w=fresh(),a=w.makeTank('A',{x:1000,y:1800}),b=w.makeTank('B',{x:1250,y:1800});w.tanks.push(a,b);expect(a.stats).toEqual(w.player.stats);const c=decide(a,w);expect(c.fire).toBe(true);expect(c.aim).toBeCloseTo(0);w.damage(b,100,a.id);expect(b.alive).toBe(false);expect(a.kills).toBe(1);});
+ it('AI retreats when health is low',()=>{const w=fresh(),a=w.makeTank('A',{x:1000,y:1800}),b=w.makeTank('B',{x:1250,y:1800});w.tanks.push(a,b);a.hp=10;expect(decide(a,w).mx).toBeLessThan(0);});
+ it('AI can collect energy and level',()=>{const w=fresh(),a=w.makeTank('A',{x:1000,y:1800});w.tanks.push(a);w.loot.push({x:a.x,y:a.y,id:999,xp:100,type:2,life:20});w.step();expect(a.progress.level).toBe(3);});
+ it('death, pause and restart',()=>{const w=fresh();w.paused=true;w.step();expect(w.time).toBe(0);w.paused=false;w.damage(w.player,100,999);expect(w.player.alive).toBe(false);w.step();expect(w.time).toBe(0);expect(fresh().player.alive).toBe(true);});
+ it('fixed seed deterministic',()=>{const a=new World(12),b=new World(12);for(let i=0;i<120;i++){a.step();b.step();}expect(a.tanks.map(t=>[t.x,t.y,t.hp])).toEqual(b.tanks.map(t=>[t.x,t.y,t.hp]));});
+ it('pool cap and reuse',()=>{const p=new BulletPool(1);const d={x:0,y:0,vx:1,vy:0,owner:1,damage:1,r:1,life:1,pierce:0};const b=p.spawn(d)!;expect(p.spawn(d)).toBeUndefined();p.release(b);expect(p.spawn(d)).toBe(b);expect(p.count).toBe(1);});
+ it('spatial query local',()=>{const s=new Spatial<{x:number,y:number}>(CONFIG.cell);s.add({x:100,y:100});s.add({x:2000,y:2000});expect(s.query(100,100,30)).toHaveLength(1);});
+ it('50 tanks pressure scenario bounded',()=>{const w=new World(7291,49);for(let i=0;i<600;i++)w.step();expect(w.tanks.length).toBe(50);expect(w.bullets.items.length).toBeLessThanOrEqual(CONFIG.bulletCap);expect(w.rocks.length).toBeLessThanOrEqual(CONFIG.resourceCount);});
+});
