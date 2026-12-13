@@ -14,3 +14,5 @@
 - 首輪 npm ci 報告開發依賴稽核警告（4 項），另行確認；不因此宣稱依賴零漏洞。
 - CI 第二輪：Ubuntu 24.04 Chromium 安裝通過，手機、死亡重開與壓力測試通過；桌面固定等待在較慢 runner 下超時。改為等待真實掉落，訓練測試場景隔離 AI 並延長逐步移動窗口，不變更預設遊戲。
 - 鎖定依賴更新：Vite 6.4.6、Vitest 5.1.2；本機 npm audit 回報 0 項已知漏洞，TypeScript、39 項核心測試及建置重新通過。
+- 第三輪遠端驗證（遊戲程式 commit 187f7d21a2640108694e816ac74e5476cf65b5ae，Actions run 49159923647）：npm ci、型別檢查、39/39 Vitest、正式建置、4/4 Playwright、截圖 artifact 全部通過。壓力場景 50 輛起始、峰值 91 顆、末段 19 顆、17 輛存活、33.48 FPS（遠端軟體 WebGL，7.58 模擬秒）。
+- 發布唯一阻礙：GitHub API has_pages=false，configure-pages 回報 Not Found；尚未部署。需由 repository 管理者在 Settings > Pages > Source 選 GitHub Actions，再重跑驗證發布 workflow。此筆僅更新文件，不改已驗證遊戲程式。
