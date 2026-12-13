@@ -12,3 +12,5 @@
 - Notion 未指定，日誌僅 GitHub。
 - CI 首輪：GitHub Actions run 49159516081 在 Ubuntu 26.04 的 Playwright 安裝階段失敗；已固定 Ubuntu 24.04，相容性重驗中；未部署未驗證版本。
 - 首輪 npm ci 報告開發依賴稽核警告（4 項），另行確認；不因此宣稱依賴零漏洞。
+- CI 第二輪：Ubuntu 24.04 Chromium 安裝通過，手機、死亡重開與壓力測試通過；桌面固定等待在較慢 runner 下超時。改為等待真實掉落，訓練測試場景隔離 AI 並延長逐步移動窗口，不變更預設遊戲。
+- 鎖定依賴更新：Vite 6.4.6、Vitest 5.1.2；本機 npm audit 回報 0 項已知漏洞，TypeScript、39 項核心測試及建置重新通過。

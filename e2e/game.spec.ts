@@ -9,9 +9,9 @@ test('desktop: start, shoot crystals, collect, allocate, pause, restart and clea
  for(const target of [{x:650,y:420},{x:730,y:320},{x:730,y:520}]){
   // Wait for inertia and camera tracking to settle, then aim at the exact rendered coordinate.
   await page.waitForTimeout(400);
-  const d=await diag(page);await page.mouse.move(d.screen.x+target.x-d.player.x,d.screen.y+target.y-d.player.y);await page.mouse.down();await page.waitForTimeout(1000);await page.mouse.up();
-  await expect.poll(async()=>(await diag(page)).pickups.some((r:any)=>r.x===target.x&&r.y===target.y)).toBe(true);
-  for(let j=0;j<35;j++){const q=await diag(page);if(!q.pickups.some((r:any)=>r.x===target.x&&r.y===target.y))break;
+  const d=await diag(page);await page.mouse.move(d.screen.x+target.x-d.player.x,d.screen.y+target.y-d.player.y);await page.mouse.down();
+  await expect.poll(async()=>(await diag(page)).pickups.some((r:any)=>r.x===target.x&&r.y===target.y),{timeout:15000}).toBe(true);await page.mouse.up();
+  for(let j=0;j<80;j++){const q=await diag(page);if(!q.pickups.some((r:any)=>r.x===target.x&&r.y===target.y))break;
    const keys=[...(Math.abs(target.x-q.player.x)>12?[target.x>q.player.x?'KeyD':'KeyA']:[]),...(Math.abs(target.y-q.player.y)>12?[target.y>q.player.y?'KeyS':'KeyW']:[])];for(const key of keys)await page.keyboard.down(key);await page.waitForTimeout(100);for(const key of keys)await page.keyboard.up(key);}
   await expect.poll(async()=>(await diag(page)).pickups.some((r:any)=>r.x===target.x&&r.y===target.y)).toBe(false);
  }

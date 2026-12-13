@@ -8,7 +8,7 @@ import {Sound} from './ui/sound';
 const el=<T extends HTMLElement=HTMLElement>(id:string)=>document.getElementById(id) as T;
 const params=new URLSearchParams(location.search),stress=params.has('stress'),seed=Number(params.get('seed')||7291);
 const sound=new Sound();
-function newWorld(){const w=new World(seed,stress?49:CONFIG.aiCount,params.get('scenario')==='training'?3:CONFIG.resourceCount);if(params.get('scenario')==='duel'){const a=w.tanks[1];a.x=600;a.y=420;w.player.hp=10;}return w;}
+function newWorld(){const w=new World(seed,stress?49:params.get('scenario')==='training'?0:CONFIG.aiCount,params.get('scenario')==='training'?3:CONFIG.resourceCount);if(params.get('scenario')==='duel'){const a=w.tanks[1];a.x=600;a.y=420;w.player.hp=10;}return w;}
 let world=newWorld(),mode='title',quality=true,ctrl:Controls,scene:Arena;
 let cameraX=world.player.x,cameraY=world.player.y,acc=0,uiTime=0,frames=0,frameMs=0,peakBullets=0;
 type Particle={x:number,y:number,vx:number,vy:number,life:number,max:number,color:number};const particles:Particle[]=[];
