@@ -10,3 +10,5 @@
 - 1280×720 Chromium Headless Shell 軟體 WebGL，AMD EPYC 9V74，固定 seed 7291，50 輛起始、約 9.32 模擬秒、末段 14 輛存活、峰值 92 投射物、末段 18、平均約 41.27 FPS；非手機真機。
 - 手機 844×390、390×844，Chromium 模擬觸控，非 iPhone 實機。首升目標與更長時間壓力仍需真人試玩；正式部署結果需查 GitHub Actions。
 - Notion 未指定，日誌僅 GitHub。
+- CI 首輪：GitHub Actions run 49159516081 在 Ubuntu 26.04 的 Playwright 安裝階段失敗；已固定 Ubuntu 24.04，相容性重驗中；未部署未驗證版本。
+- 首輪 npm ci 報告開發依賴稽核警告（4 項），另行確認；不因此宣稱依賴零漏洞。
