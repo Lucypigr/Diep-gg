@@ -20,6 +20,8 @@ v0.4.0 · M04 坦克職業與進化
 
 v0.3.0 已於 2026-12-15（台灣）正式部署：[發布驗證](https://github.com/Lucypigr/Diep-gg/actions/runs/49347585315)；78 項 Vitest + 13 項 Playwright 全數通過，正式入口版本與建置資源一致。高畫質同 runner 60 秒 16.64→16.11 FPS，效能畫質短測 26.00 FPS；非 iPhone 真機。詳細數據、戰局與已知限制見 CHANGELOG。
 
+v0.4.0 已於 2026-12-15（台灣）發布：[main Actions](https://github.com/Lucypigr/Diep-gg/actions/runs/49363618243)；兩輪 122 Vitest +17 Playwright 全數通過。正式入口50人、v0.4.0、線上圖鑑與部署能力實際驗證通過。全部25形態均可於隔離測試場操作，五種子完整競技與逐職業統計見 CHANGELOG；正常高畫質同 runner 16.0→16.1、18.0→17.9 FPS，效能畫質 25.97／28.60 FPS（10秒），未測iPhone真機。重裝職業存活偏強，後續需平衡。
+
 ## 開發
 Node.js 22 LTS，`npm ci`、`npm run dev`；網址含 /Diep-gg/。
 `npm run check`、`npm test`、`npm run build`、`npx playwright install chromium`、`npm run e2e`。
