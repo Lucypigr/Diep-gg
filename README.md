@@ -12,6 +12,6 @@ v0.1.0 · M01 核心戰鬥與開發環境
 Node.js 22 LTS，`npm ci`、`npm run dev`；網址含 /Diep-gg/。
 `npm run check`、`npm test`、`npm run build`、`npx playwright install chromium`、`npm run e2e`。
 Phaser 3.90.0、TypeScript 5.9.3、Vite 6.4.6、Vitest 5.1.2、Playwright 1.56.1，依賴鎖定於 package-lock.json。
-無後端。GitHub Pages 透過 Actions 上傳 dist，須啟用 GitHub Actions Pages source。
+無後端。GitHub Pages 已啟用 Actions source，透過 Actions 上傳 dist。v0.1.0 已於 2026-12-14（台灣）正式部署；[驗證與部署紀錄](https://github.com/Lucypigr/Diep-gg/actions/runs/49159923647/attempts/2)。
 
 測試情境：`?scenario=training` 固定三個入門晶片、無 AI 干擾；`?scenario=duel` 低血量近距離敵人，用於驗證死亡結算。預設入口不啟用這些情境。

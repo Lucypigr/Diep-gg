@@ -16,3 +16,5 @@
 - 鎖定依賴更新：Vite 6.4.6、Vitest 5.1.2；本機 npm audit 回報 0 項已知漏洞，TypeScript、39 項核心測試及建置重新通過。
 - 第三輪遠端驗證（遊戲程式 commit 187f7d21a2640108694e816ac74e5476cf65b5ae，Actions run 49159923647）：npm ci、型別檢查、39/39 Vitest、正式建置、4/4 Playwright、截圖 artifact 全部通過。壓力場景 50 輛起始、峰值 91 顆、末段 19 顆、17 輛存活、33.48 FPS（遠端軟體 WebGL，7.58 模擬秒）。
 - 發布唯一阻礙：GitHub API has_pages=false，configure-pages 回報 Not Found；尚未部署。需由 repository 管理者在 Settings > Pages > Source 選 GitHub Actions，再重跑驗證發布 workflow。此筆僅更新文件，不改已驗證遊戲程式。
+
+- 發布完成（2026-12-14 台灣）：管理者啟用 Pages 後重跑 Actions run 49159923647 attempt 2；verify 與 deploy 均成功，39/39 Vitest、4/4 Playwright、正式建置及 artifact 通過。壓力場景固定 seed 7291，50 輛起始、23 輛存活、峰值 91 顆投射物、末段 24 顆、31.27 FPS（CI Chromium 軟體 WebGL，6.27 模擬秒）。發布程式 commit 187f7d21a2640108694e816ac74e5476cf65b5ae；公開網址 https://lucypigr.github.io/Diep-gg/ 。正式 Chrome 瀏覽器已開啟開始畫面、進入戰場、顯示 HUD 與六種技能配點介面，未見遊戲來源 console error；完整操作流程由 CI E2E 驗證，iPhone 真機 FPS 與首升節奏仍待實測。尚未指定 Notion 開發日誌頁面。未開始 M02。
