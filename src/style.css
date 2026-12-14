@@ -8,3 +8,7 @@
 @media(max-width:600px),(max-height:540px){.radar{width:122px}.radar canvas{width:100%;max-height:94px}.radar ol:not([hidden]){display:block;position:absolute;right:0;top:100%;background:#0a1c23f2;width:165px;padding:4px 6px;border:1px solid #34555b}.radar{clip-path:none}.radar li{margin:2px 0}.radar #rankToggle{font-size:9px;padding:3px 4px}.status .stats{font-size:10px}#feed{top:35%;right:8px;width:130px;font-size:9px;opacity:.85}.status #zone{font-size:9px}}
 @media(max-height:540px){#guide{top:45px;max-width:43%}.radar canvas{margin-bottom:3px}.radar ol:not([hidden]){top:100%;max-height:190px;overflow:auto}#feed{top:44%;right:12px}.skill-trigger{bottom:16px}}
 @media(max-width:600px),(max-height:540px){.radar:has(#ranking:not([hidden]))~#feed{display:none}}
+
+/* Keep the Phaser parent pinned to the dynamic viewport during rotation. */
+#game{position:fixed;inset:0}#game canvas{display:block}
+@media(max-width:600px) and (orientation:portrait){#guide{top:235px;max-width:90%}}
