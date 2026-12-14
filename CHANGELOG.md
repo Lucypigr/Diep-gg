@@ -1,4 +1,12 @@
 # CHANGELOG
+## v0.2.0 — M02 50 輛坦克競技場（2026-12-15，台灣）
+- 預設 50 名獨立參賽者，共用戰鬥規則、資源實體拾取與 6 種合法一次性技能；安全格狀出生、四區 440 資源。
+- 新增競技積分、擊殺來源、死亡掉落上限、淘汰排名、最後存活及 25 分鐘時間裁決；強化排行榜、HUD、有限感知雷達、死亡效果。
+- 分批 AI 決策、動態坦克/碎片及靜態資源空間索引、池重用、視野外特效剔除、低畫質方案和唯讀效能統計。保留固定 60Hz 全局模擬，未改武器數值。
+- M01 39 項原則測試保留。第一次 M02 模擬第 60 秒只剩 4 輛；調校採集優先及威脅反應後固定 seed 7291 全局 25 分鐘，第 60 秒剩 46 輛、25 分鐘剩 7 輛，48 名曾升級、47 名曾購買技能、AI 43 次擊殺、最高 Lv.25、峰值 49 投射物。未使用傷害/射速減益；不代表所有 seed 的平衡均已完成。
+- 本機 npm ci、TypeScript、Vitest 與 Vite 建置通過；本機 Chromium 系統沙箱 socket 限制無法啟動，送 validation 分支至維持 Ubuntu 24.04 / Node22 的遠端 CI；僅 main 可以發布。
+- Notion 專案頁面未指定，待同步；M03 未開始。
+
 ## v0.1.0 — M01 核心戰鬥與開發環境（2026-12-14，台灣）
 - 原創 Phaser 科幻戰場、4800×4800 地圖、障礙、攝影機、雷達、坦克機身及砲塔。
 - 移動、射擊、固定步長、空間分區、投射物池及生命週期、受擊粒子／閃光、原創合成音效。
@@ -18,3 +26,4 @@
 - 發布唯一阻礙：GitHub API has_pages=false，configure-pages 回報 Not Found；尚未部署。需由 repository 管理者在 Settings > Pages > Source 選 GitHub Actions，再重跑驗證發布 workflow。此筆僅更新文件，不改已驗證遊戲程式。
 
 - 發布完成（2026-12-14 台灣）：管理者啟用 Pages 後重跑 Actions run 49159923647 attempt 2；verify 與 deploy 均成功，39/39 Vitest、4/4 Playwright、正式建置及 artifact 通過。壓力場景固定 seed 7291，50 輛起始、23 輛存活、峰值 91 顆投射物、末段 24 顆、31.27 FPS（CI Chromium 軟體 WebGL，6.27 模擬秒）。發布程式 commit 187f7d21a2640108694e816ac74e5476cf65b5ae；公開網址 https://lucypigr.github.io/Diep-gg/ 。正式 Chrome 瀏覽器已開啟開始畫面、進入戰場、顯示 HUD 與六種技能配點介面，未見遊戲來源 console error；完整操作流程由 CI E2E 驗證，iPhone 真機 FPS 與首升節奏仍待實測。尚未指定 Notion 開發日誌頁面。未開始 M02。
+

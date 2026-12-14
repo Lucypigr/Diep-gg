@@ -31,3 +31,20 @@ test('mobile simulated landscape and portrait: simultaneous touch and cancellati
 test('50 tank stress diagnostic',async({page})=>{await page.setViewportSize({width:1280,height:720});await start(page,'?stress&seed=7291');await page.getByRole('button',{name:'自動射擊：關'}).click();await page.waitForTimeout(10000);const d=await diag(page);expect(d.tanks).toBe(50);expect(d.peakBullets).toBeGreaterThan(0);fs.mkdirSync('test-results',{recursive:true});fs.writeFileSync('test-results/stress.json',JSON.stringify(d,null,2));await page.screenshot({path:'test-results/stress.png'});console.log('STRESS',JSON.stringify(d));});
 
 test('death settlement and replay',async({page})=>{await start(page,'?scenario=duel');await expect.poll(async()=>(await diag(page)).mode,{timeout:15000}).toBe('dead');await expect(page.getByText('原型戰車已摧毀')).toBeVisible();await page.getByRole('button',{name:'重新部署'}).click();await expect.poll(async()=>(await diag(page)).mode).toBe('playing');});
+
+test('M02 public entry, scoreboard, radar and repeated restarts',async({page})=>{
+ await page.setViewportSize({width:1280,height:720});await start(page);
+ const d=await diag(page);expect(d.version).toBe('0.2.0');expect(d.tanks).toBe(50);expect(d.alive).toBe(50);
+ await expect(page.locator('#alive')).toHaveText('50 / 50');await expect(page.locator('#ranking li')).toHaveCount(10);await page.locator('#rankToggle').click();await expect(page.locator('#ranking')).toBeHidden();await page.locator('#rankToggle').click();await expect(page.locator('#ranking')).toBeVisible();
+ await page.screenshot({path:'test-results/m02-arena.png'});
+ for(let i=0;i<3;i++){await page.getByRole('button',{name:'暫停'}).click();await page.getByRole('button',{name:'重新開始'}).click();const q=await diag(page);expect(q.tanks).toBe(50);expect(q.player.level).toBe(1);expect(q.score).toBe(0);}
+});
+test('M02 continuous 60-second real browser performance',async({page})=>{
+ test.setTimeout(100000);await page.setViewportSize({width:1280,height:720});const errors:string[]=[];page.on('pageerror',e=>errors.push(e.message));page.on('console',m=>{if(m.type()==='error')errors.push(m.text())});
+ await start(page);const initial=await diag(page);const started=Date.now(),samples:any[]=[];
+ // Production rules and default seed. No invulnerability, no time acceleration.
+ for(let i=0;i<6;i++){await page.waitForTimeout(10000);const d=await diag(page);samples.push({wallSeconds:(Date.now()-started)/1000,mode:d.mode,fps:d.fps,frameMs:d.frameMs,maxFrameMs:d.maxFrameMs,aiMs:d.aiMs,simulationMs:d.simulationMs,renderCpuMs:d.renderCpuMs,simSteps:d.simSteps,frames:d.frames,...d.stats});expect(d.mode).toBe('playing');expect(d.tanks).toBe(50);}
+ const end=await diag(page);const result={renderer:end.renderer,viewport:[1280,720],wallSeconds:(Date.now()-started)/1000,simulationSeconds:end.time-initial.time,samples};
+ fs.mkdirSync('test-results',{recursive:true});fs.writeFileSync('test-results/m02-performance.json',JSON.stringify(result,null,2));await page.screenshot({path:'test-results/m02-60sec.png'});console.log('M02_PERF',JSON.stringify(result));
+ expect(result.wallSeconds).toBeGreaterThanOrEqual(60);expect(result.simulationSeconds).toBeGreaterThan(15);expect(end.peakBullets).toBeGreaterThan(0);expect(errors).toEqual([]);
+});
