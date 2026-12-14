@@ -1,6 +1,8 @@
 import {dist2,clamp,OBSTACLES,zoneAt,RESOURCES,randomSeed,type Vec} from './config';
 import type {Tank,World} from './world';
 import type {Command} from './input';
+import {job} from './jobs';
+import {visibleTo} from './combat';
 import type {Bullet} from './spatial';
 
 export const DIFFICULTIES=['novice','normal','skilled','expert','legend'] as const;
@@ -62,7 +64,8 @@ export function observe(t:Tank,w:World):Observation{
  const brain=t.brain,at=w.time;
  const bullets=closest(t,w.nearBullets(t.x,t.y,BULLET_RANGE),BULLET_RANGE,18,b=>b.active&&b.owner!==t.id&&lineClear(t,b));
  brain.queries+=bullets.length;
- const enemies=closest(t,w.nearTanks(t.x,t.y,SENSE_RANGE),SENSE_RANGE,8,e=>e!==t&&e.alive&&lineClear(t,e)).map(e=>{
+ const sense=t.job==='prototype'?SENSE_RANGE:Math.min(820,Math.max(SENSE_RANGE,job(t.job).optimal+240));
+ const enemies=closest(t,w.nearTanks(t.x,t.y,sense),sense,8,e=>e!==t&&e.alive&&visibleTo(t,e)&&lineClear(t,e)).map(e=>{
   const prior=brain.seen.get(e.id);
   const shot=bullets.some(b=>b.owner===e.id&&dist2(b,e)<125**2);
   const v:Seen={id:e.id,x:e.x,y:e.y,r:e.r,hp:e.hp/e.stats.maxHp,vx:e.vx,vy:e.vy,aim:e.aim,level:e.progress.level,at,shotAt:shot?at:prior?.shotAt??-100,recentFight:!!prior&&(prior.hp>e.hp/e.stats.maxHp||at-prior.shotAt<1.5)};
@@ -105,7 +108,7 @@ function apply(t:Tank,w:World,d:Decision){
  return d.command;
 }
 function tactical(t:Tank,w:World,o:Observation):Decision{
- const b=t.brain,p=PROFILES[b.difficulty],weights=PERSONALITY_WEIGHTS[b.personality],hp=t.hp/t.stats.maxHp,age=w.time-o.at;
+ const j=job(t.job),b=t.brain,p=PROFILES[b.difficulty],weights=PERSONALITY_WEIGHTS[b.personality],hp=t.hp/t.stats.maxHp,age=w.time-o.at;
  const enemies=o.enemies.map(e=>({...e,x:e.x+e.vx*Math.min(age,.25)*p.lead,y:e.y+e.vy*Math.min(age,.25)*p.lead}));
  const near=enemies.filter(e=>dist2(t,e)<360**2),threat=enemies[0],loot=o.loot[0],zone=zoneAt(t,w.size);
  const rock=o.rocks.reduce<Rock|undefined>((best,r)=>!best||RESOURCES[r.type].xp/(80+Math.sqrt(dist2(t,r))+r.hp*4)>RESOURCES[best.type].xp/(80+Math.sqrt(dist2(t,best))+best.hp*4)?r:best,undefined);
@@ -138,12 +141,12 @@ function tactical(t:Tank,w:World,o:Observation):Decision{
   if(remembered&&hp>.7&&!rock&&!loot&&weights.fight>1.01){target=remembered;action='chase';desired=polar(angle(t,remembered));}
   else{if(dist2(t,t.goal)<100**2||w.rng()<.025)t.goal=b.personality==='territorial'?{x:clamp(b.home.x+(w.rng()-.5)*850,100,w.size-100),y:clamp(b.home.y+(w.rng()-.5)*850,100,w.size-100)}:w.position();target=t.goal;desired=polar(angle(t,t.goal));}
  }
- if(action==='harvest'&&rock){aim=angle(t,rock);aimPoint=rock;fire=dist2(t,rock)<t.stats.range**2;if(dist2(t,rock)<185**2)desired={x:0,y:0};}
+ if(action==='harvest'&&rock){aim=angle(t,rock);aimPoint=rock;fire=dist2(t,rock)<t.stats.range**2;if(dist2(t,rock)<(j.ram?85:185)**2)desired={x:0,y:0};}
  if((action==='fight'||action==='chase')&&fightTarget&&target?.id===fightTarget.id){
-  const v={x:fightTarget.vx*p.lead,y:fightTarget.vy*p.lead},point=intercept(t,fightTarget,v,t.stats.bulletSpeed,t.stats.range);
+  const v={x:fightTarget.vx*p.lead,y:fightTarget.vy*p.lead},point=intercept(t,fightTarget,v,j.weapon==='beam'||j.weapon==='pulse'?5000:t.stats.bulletSpeed,t.stats.range);
   aimPoint=point??fightTarget;aim=angle(t,aimPoint);if(Math.hypot(fightTarget.vx,fightTarget.vy)>5)aim+=(w.rng()-.5)*p.error*2;
   fire=!!point&&lineClear(t,aimPoint,t.stats.bulletRadius);
-  const side=t.id%2?1:-1,optimal=clamp(t.stats.range*.46,240,365),toward=angle(t,fightTarget);
+  const side=t.id%2?1:-1,optimal=t.job==='prototype'?clamp(t.stats.range*.46,240,365):j.optimal,toward=angle(t,fightTarget);
   desired=polar(d<optimal-65?toward+Math.PI:d>optimal+75?toward:toward+side*Math.PI/2);
   if(p.cover>.5&&w.time-fightTarget.shotAt<.22&&hp>.75&&d>optimal)desired=polar(toward);
  }
@@ -169,7 +172,11 @@ function tactical(t:Tank,w:World,o:Observation):Decision{
   if(choice!==move){move=choice;action='dodge';escape={x:t.x+move.x*120,y:t.y+move.y*120};evade={serial:critical.serial,until:w.time+Math.min(.65,critical.life)};}
  }
  if(!escape&&(action==='cover'||action==='retreat'||action==='unstuck'))escape={x:t.x+move.x*120,y:t.y+move.y*120};
- return {command:{mx:move.x,my:move.y,aim,fire},action,targetId:target?.id??null,aimPoint,escape,evade};
+ const inCombat=action==='fight'||action==='chase',inDanger=action==='retreat'||action==='dodge'||action==='cover';
+ const canUse=t.native.cooldown<=0||j.ability==='dash'&&t.native.charges>0;
+ const ability=canUse&&(j.ability==='deploy'&&(inCombat||action==='harvest')||j.ability==='shield'&&hp<.80&&t.native.shield<j.shield*.6&&!!threat||j.ability==='dash'&&((inCombat&&d<300&&d>65)||inDanger)||j.ability==='gravity'&&!!threat&&d<310&&inCombat||j.ability==='phase'&&(inDanger||inCombat&&hp<.65&&d<240));
+ if(ability&&(j.ability==='dash'||j.ability==='phase')&&inDanger)aim=Math.atan2(move.y,move.x);
+ return {command:{mx:move.x,my:move.y,aim,fire,ability},action,targetId:target?.id??null,aimPoint,escape,evade};
 }
 // Synchronous evaluation for isolated fixtures and player-controller simulations.
 // Normal AI uses tickAI below, including the reaction-delay queue.

@@ -41,17 +41,17 @@ test('death settlement and replay',async({page})=>{await start(page,'?scenario=d
 
 test('M02 public entry, scoreboard, radar and repeated restarts',async({page})=>{
  await page.setViewportSize({width:1280,height:720});await start(page);
- const d=await diag(page);expect(d.version).toBe('0.3.0');await expect(page.locator('.brand small')).toContainText('M03 · v0.3.0');expect(d.tanks).toBe(50);expect(d.alive).toBe(50);
+ const d=await diag(page);expect(d.version).toBe('0.4.0');await expect(page.locator('.brand small')).toContainText('M04 · v0.4.0');expect(d.tanks).toBe(50);expect(d.alive).toBe(50);
  await expect(page.locator('#alive')).toHaveText('50 / 50');await expect(page.locator('#ranking li')).toHaveCount(10);await page.locator('#rankToggle').click();await expect(page.locator('#ranking')).toBeHidden();await page.locator('#rankToggle').click();await expect(page.locator('#ranking')).toBeVisible();
  await page.screenshot({path:'test-results/m02-arena.png'});
  for(let i=0;i<3;i++){await page.getByRole('button',{name:'暫停'}).click();await page.getByRole('button',{name:'重新開始'}).click();const q=await diag(page);expect(q.tanks).toBe(50);expect(q.player.level).toBe(1);expect(q.score).toBe(0);}
 });
 test('M02 continuous 60-second real browser performance',async({page})=>{
- test.setTimeout(110000);await installProbe(page,'high');await benchmark(page,'?seed=7291','m03-high-60sec',60);
+ test.setTimeout(110000);await installProbe(page,'high');await benchmark(page,'?seed=7291','m04-high-60sec',60);
 });
-test('M03 matched v0.2.1 baseline on same runner',async({page})=>{
+test('M04 matched v0.3.0 baseline on same runner',async({page})=>{
  test.skip(!process.env.M021_BASELINE_DIR,'Locked baseline build supplied by CI');
- test.setTimeout(110000);await installProbe(page,'high');await benchmark(page,'http://127.0.0.1:4174/Diep-gg/?seed=7291','m021-baseline-60sec',60);
+ test.setTimeout(110000);await installProbe(page,'high');await benchmark(page,'http://127.0.0.1:4174/Diep-gg/?seed=7291','m03-baseline-60sec',60);
 });
 test('M02.1 standard and performance quality benchmarks, manual resolution',async({browser})=>{
  test.setTimeout(85000);
@@ -95,10 +95,33 @@ test('M03 live AI diagnostic combat screenshots and observed actions',async({pag
  fs.mkdirSync('test-results',{recursive:true});fs.writeFileSync('test-results/m03-ai-demo.json',JSON.stringify(records,null,2));console.log('M03_DEMO',JSON.stringify({actions:[...actions],hasAim,hasEscape}));
  expect(hasAim).toBe(true);expect(hasEscape).toBe(true);expect(actions.size).toBeGreaterThanOrEqual(2);
 });
-test('M03 fixed dense load matched with exact M02.1',async({browser})=>{
+test('M04 fixed dense load matched with exact M03',async({browser})=>{
  test.skip(!process.env.M021_BASELINE_DIR,'Published baseline supplied by CI');test.setTimeout(90000);
- for(const [port,label] of [[4174,'m021-fixed-dense'],[4173,'m03-fixed-dense']] as const){
+ for(const [port,label] of [[4174,'m03-fixed-dense'],[4173,'m04-fixed-dense']] as const){
   const context=await browser.newContext(),page=await context.newPage();await installProbe(page,'high');
   await benchmark(page,'http://127.0.0.1:'+port+'/Diep-gg/?scenario=render-stress&seed=7291',label,8);await context.close();
  }
+});
+
+test('M04 earned XP crosses both evolution gates with paused input and unused points',async({page})=>{
+ await page.goto('?scenario=evolution-test');await page.getByRole('button',{name:'進入戰場'}).click();
+ // Diagnostic starts Lv.1; one real fragment crosses both gates.
+ await expect(page.locator('[data-job]')).toHaveCount(8);const first=await diag(page);expect(first.mode).toBe('evolve');expect(first.player.points).toBe(21);
+ await page.locator('[data-job=sniper]').click();await expect(page.locator('#jobDetails')).toContainText('狙擊');await page.screenshot({path:'test-results/m04-evolution-first.png'});await page.locator('#confirmJob').click();
+ await expect(page.locator('[data-job]')).toHaveCount(2);const second=await diag(page);expect(second.player.level).toBe(22);const time=second.time;await page.waitForTimeout(400);expect((await diag(page)).time).toBe(time);
+ await page.locator('[data-job=rail]').click();await page.screenshot({path:'test-results/m04-evolution-advanced.png'});await page.locator('#confirmJob').click();await expect.poll(async()=>(await diag(page)).player.job).toBe('rail');expect((await diag(page)).player.points).toBe(21);await expect(page.locator('#jobName')).toHaveText('磁軌獵手');
+});
+test('M04 lab all 25 genuine forms with desktop weapon and ability screenshots',async({page})=>{
+ test.setTimeout(150000);const errors:string[]=[];page.on('pageerror',e=>errors.push(e.message));page.on('console',m=>{if(m.type()==='error')errors.push(m.text())});
+ await page.setViewportSize({width:1280,height:720});await page.goto('?scenario=job-lab');await page.getByRole('button',{name:'進入戰場'}).click();await expect(page.locator('[data-job]')).toHaveCount(25);
+ const ids=await page.locator('[data-job]').evaluateAll(a=>a.map(x=>(x as HTMLElement).dataset.job!));expect(new Set(ids).size).toBe(25);
+ await page.locator('.job-grid').evaluate(e=>e.scrollTop=0);await page.screenshot({path:'test-results/m04-job-gallery-1.png'});await page.locator('.job-grid').evaluate(e=>e.scrollTop=e.scrollHeight/2);await page.screenshot({path:'test-results/m04-job-gallery-2.png'});await page.locator('.job-grid').evaluate(e=>e.scrollTop=e.scrollHeight);await page.screenshot({path:'test-results/m04-job-gallery-3.png'});
+ for(const id of ids){await page.locator('[data-job="'+id+'"]').click();await page.locator('#confirmJob').click();await expect.poll(async()=>(await diag(page)).player.job).toBe(id);expect((await diag(page)).tanks).toBe(3);await page.waitForTimeout(100);if(['storm','rail','inferno','fortress','crusher','swarm','fusion','gravity','phase'].includes(id)){await page.mouse.move(900,360);await page.mouse.down();if(await page.locator('#ability').isVisible())await page.keyboard.press('Space');await page.waitForTimeout(1050);await page.mouse.up();await page.screenshot({path:'test-results/m04-combat-'+id+'.png'});}else await page.screenshot({path:'test-results/m04-form-'+id+'.png'});await page.locator('#jobLab').click();}
+ expect(errors).toEqual([]);
+});
+test('M04 both touch rotations can select full lab cards and trigger active ability',async({browser})=>{
+ test.setTimeout(60000);const context=await browser.newContext({viewport:{width:390,height:844},isMobile:true,hasTouch:true,deviceScaleFactor:2});const p=await context.newPage();await p.goto('?scenario=job-lab');await p.getByRole('button',{name:'進入戰場'}).tap();await expect(p.locator('[data-job]')).toHaveCount(25);await p.locator('[data-job=phase]').tap();await expect(p.locator('#confirmJob')).toBeVisible();await p.screenshot({path:'test-results/m04-mobile-evolution-portrait.png'});await p.locator('#confirmJob').tap();const old=await diag(p);await p.locator('#ability').tap();await expect.poll(async()=>(await diag(p)).player.native.cooldown).toBeGreaterThan(0);expect(Math.abs((await diag(p)).player.x-old.player.x)).toBeGreaterThan(50);await p.setViewportSize({width:844,height:390});await p.locator('#jobLab').tap();await p.locator('[data-job=swarm]').tap();await expect(p.locator('#confirmJob')).toBeVisible();await p.screenshot({path:'test-results/m04-mobile-evolution-landscape.png'});await p.locator('#confirmJob').tap();await p.locator('#ability').tap();await expect.poll(async()=>(await diag(p)).combat.peakSummons).toBeGreaterThan(0);await p.screenshot({path:'test-results/m04-mobile-swarm.png'});await context.close();
+});
+test('M04 50 mixed classes in a real browser with live projectiles and ability pools',async({page})=>{
+ await installProbe(page,'high');await page.setViewportSize({width:1280,height:720});await start(page,'?scenario=profession-stress&seed=7291');await page.waitForTimeout(10000);const d=await diag(page);expect(d.tanks).toBe(50);expect(d.peakBullets).toBeGreaterThan(80);expect(d.combat.peakSummons).toBeGreaterThan(0);expect(d.combat.peakFields).toBeGreaterThan(0);expect(d.combat.peakSummons).toBeLessThanOrEqual(128);await page.screenshot({path:'test-results/m04-profession-stress.png'});fs.writeFileSync('test-results/m04-profession-stress.json',JSON.stringify(d,null,2));console.log('M04_PROFESSION_STRESS',JSON.stringify({fps:d.fps,p95:d.p95FrameMs,peakBullets:d.peakBullets,combat:d.combat,visual:d.visual,simulationMs:d.simulationMs,renderCpuMs:d.renderCpuMs,time:d.time}));
 });

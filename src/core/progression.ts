@@ -13,5 +13,5 @@ export const SKILLS=[
  {id:'armor',name:'強化裝甲',desc:'最大生命 +30',tier:1,cost:1,requires:[],fusion:[],apply:(s:Stats)=>s.maxHp+=30},
  {id:'light',name:'輕量化機身',desc:'移動速度 +20%',tier:1,cost:1,requires:[],fusion:[],apply:(s:Stats)=>s.speed*=1.2}
 ];
-export function stats(p:Progress){const s={...BASE};for(const skill of SKILLS)if(p.skills.has(skill.id))skill.apply(s);return s;}
+export function stats(p:Progress,base:Stats=BASE){const s={...base};for(const skill of SKILLS)if(p.skills.has(skill.id))skill.apply(s);return s;}
 export function buy(p:Progress,id:string){const skill=SKILLS.find(s=>s.id===id);if(!skill||p.points<skill.cost||p.skills.has(id))return false;p.points-=skill.cost;p.skills.add(id);return true;}

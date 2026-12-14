@@ -26,9 +26,9 @@ jobs:
       - run: npm test -- --reporter=verbose
       - run: npm run build
       - run: npx playwright install --with-deps chromium
-      - name: Build exact published M02.1 baseline for matched rendering benchmark
+      - name: Build exact published M03 baseline for matched rendering benchmark
         run: |
-          git worktree add --detach "$RUNNER_TEMP/core-baseline" 820e8d7e06c58b70b8086ee9293ff161839b6f2f
+          git worktree add --detach "$RUNNER_TEMP/core-baseline" a6431b5034e20fd5e10b20c41c71a733ba414aca
           npm --prefix "$RUNNER_TEMP/core-baseline" ci
           npm --prefix "$RUNNER_TEMP/core-baseline" run build
       - run: npm run e2e
@@ -37,7 +37,7 @@ jobs:
       - uses: actions/upload-artifact@v4
         if: always()
         with:
-          name: m03-validation
+          name: m04-validation
           path: test-results/
       - uses: actions/configure-pages@v5
         if: github.ref == 'refs/heads/main'
