@@ -18,3 +18,7 @@
 #diagnosticsToggle[aria-pressed=true]{color:#69f2ce;border-color:#69f2ce}
 @media(max-width:600px){#perfPanel{top:275px;left:8px;font-size:10px}.actions{gap:3px}.actions button{padding:5px 4px}.brand{padding-left:5px;letter-spacing:.06em}}
 @media(max-height:540px){#perfPanel{top:183px;left:14px;font-size:10px}}
+.difficulty{margin-top:18px;display:flex;gap:10px;align-items:center;font-size:12px;color:#a6c0c4}.difficulty-options{display:flex;gap:5px}.difficulty-options button{font-size:12px;padding:7px 13px}.difficulty-options button[aria-pressed=true]{border-color:var(--mint);color:var(--mint);background:#214642}
+@media(max-height:460px){.difficulty{margin-top:8px}.difficulty-options button{padding:5px 10px}}
+
+#perfPanel{max-width:calc(100vw - 28px);white-space:pre-wrap;overflow-wrap:anywhere}

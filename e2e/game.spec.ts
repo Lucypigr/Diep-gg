@@ -41,17 +41,17 @@ test('death settlement and replay',async({page})=>{await start(page,'?scenario=d
 
 test('M02 public entry, scoreboard, radar and repeated restarts',async({page})=>{
  await page.setViewportSize({width:1280,height:720});await start(page);
- const d=await diag(page);expect(d.version).toBe('0.2.1');expect(d.tanks).toBe(50);expect(d.alive).toBe(50);
+ const d=await diag(page);expect(d.version).toBe('0.3.0');expect(d.tanks).toBe(50);expect(d.alive).toBe(50);
  await expect(page.locator('#alive')).toHaveText('50 / 50');await expect(page.locator('#ranking li')).toHaveCount(10);await page.locator('#rankToggle').click();await expect(page.locator('#ranking')).toBeHidden();await page.locator('#rankToggle').click();await expect(page.locator('#ranking')).toBeVisible();
  await page.screenshot({path:'test-results/m02-arena.png'});
  for(let i=0;i<3;i++){await page.getByRole('button',{name:'暫停'}).click();await page.getByRole('button',{name:'重新開始'}).click();const q=await diag(page);expect(q.tanks).toBe(50);expect(q.player.level).toBe(1);expect(q.score).toBe(0);}
 });
 test('M02 continuous 60-second real browser performance',async({page})=>{
- test.setTimeout(110000);await installProbe(page,'high');await benchmark(page,'?seed=7291','m021-high-60sec',60);
+ test.setTimeout(110000);await installProbe(page,'high');await benchmark(page,'?seed=7291','m03-high-60sec',60);
 });
-test('M02.1 matched v0.2.0 baseline on same runner',async({page})=>{
+test('M03 matched v0.2.1 baseline on same runner',async({page})=>{
  test.skip(!process.env.M021_BASELINE_DIR,'Locked baseline build supplied by CI');
- test.setTimeout(110000);await installProbe(page,'high');await benchmark(page,'http://127.0.0.1:4174/Diep-gg/?seed=7291','m020-baseline-60sec',60);
+ test.setTimeout(110000);await installProbe(page,'high');await benchmark(page,'http://127.0.0.1:4174/Diep-gg/?seed=7291','m021-baseline-60sec',60);
 });
 test('M02.1 standard and performance quality benchmarks, manual resolution',async({browser})=>{
  test.setTimeout(85000);
@@ -76,4 +76,29 @@ test('M02.1 preferences persist, diagnostics toggle, pause reuses sprites and re
  await page.getByRole('button',{name:'暫停'}).click();await page.waitForTimeout(300);const freeze=await diag(page);await page.waitForTimeout(500);const later=await diag(page);expect(later.visual.redraws).toBe(freeze.visual.redraws);expect(later.time).toBe(freeze.time);
  for(let i=0;i<4;i++){if(i)await page.getByRole('button',{name:'暫停'}).click();await page.getByRole('button',{name:'重新開始'}).click();await expect.poll(async()=>(await diag(page)).time).toBeGreaterThan(0);const r=await diag(page);expect(r.visual.spriteAllocated).toBeLessThan(500);expect(r.visual.labelsAllocated).toBeLessThanOrEqual(50);expect(r.tanks).toBe(50);}
  await quality.click();await expect.poll(async()=>(await diag(page)).qualityPreference).toBe('auto');
+});
+test('M03 difficulty options change AI roster, not total contestants',async({page})=>{
+ await page.goto('./');await expect(page.getByRole('button',{name:'標準',exact:true})).toHaveAttribute('aria-pressed','true');
+ await page.getByRole('button',{name:'休閒',exact:true}).click();await page.getByRole('button',{name:'進入戰場'}).click();
+ expect((await diag(page)).aiSummary.map((x:any)=>x.count)).toEqual([23,18,7,1,0]);expect((await diag(page)).tanks).toBe(50);
+ await page.getByRole('button',{name:'暫停'}).click();await page.getByRole('button',{name:'主選單'}).click();await page.getByRole('button',{name:'挑戰',exact:true}).click();await page.getByRole('button',{name:'進入戰場'}).click();
+ expect((await diag(page)).aiSummary.map((x:any)=>x.count)).toEqual([3,8,17,15,6]);expect((await diag(page)).tanks).toBe(50);
+});
+test('M03 live AI diagnostic combat screenshots and observed actions',async({page})=>{
+ await page.setViewportSize({width:1280,height:720});await start(page,'?scenario=ai-demo&diagnostics=1&seed=7291');await expect(page.locator('#perfPanel')).toBeVisible();
+ const records:any[]=[];const actions=new Set<string>();let hasAim=false,hasEscape=false;
+ for(let i=0;i<20;i++){const d=await diag(page);if(d.mode!=='playing')break;
+  for(const a of d.aiVisible??[]){actions.add(a.action);hasAim||=!!a.aim;hasEscape||=!!a.escape;}
+  records.push({time:d.time,ai:d.aiVisible,summary:d.aiSummary});if(i===4||i===9||i===14)await page.screenshot({path:'test-results/m03-ai-demo-'+i+'.png'});
+  await page.waitForTimeout(200);
+ }
+ fs.mkdirSync('test-results',{recursive:true});fs.writeFileSync('test-results/m03-ai-demo.json',JSON.stringify(records,null,2));console.log('M03_DEMO',JSON.stringify({actions:[...actions],hasAim,hasEscape}));
+ expect(hasAim).toBe(true);expect(hasEscape).toBe(true);expect(actions.size).toBeGreaterThanOrEqual(2);
+});
+test('M03 fixed dense load matched with exact M02.1',async({browser})=>{
+ test.skip(!process.env.M021_BASELINE_DIR,'Published baseline supplied by CI');test.setTimeout(90000);
+ for(const [port,label] of [[4174,'m021-fixed-dense'],[4173,'m03-fixed-dense']] as const){
+  const context=await browser.newContext(),page=await context.newPage();await installProbe(page,'high');
+  await benchmark(page,'http://127.0.0.1:'+port+'/Diep-gg/?scenario=render-stress&seed=7291',label,8);await context.close();
+ }
 });

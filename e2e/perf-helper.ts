@@ -25,8 +25,8 @@ export async function benchmark(page:Page,url:string,label:string,seconds=60){
  const probe=await page.evaluate(()=>{const p=(window as any).__matchedPerf;p.active=false;const sorted=p.intervals.slice().sort((a:number,b:number)=>a-b),sum=sorted.reduce((a:number,b:number)=>a+b,0);return {frames:sorted.length,fps:sorted.length*1000/sum,p95:sorted[Math.ceil(sorted.length*.95)-1],worst:sorted.at(-1),drawCalls:p.available?p.draw:null,average:sum/sorted.length};});
  const heapAfter=await session.send('Runtime.getHeapUsage');await session.detach();
  const result={label,version:end.version,renderer:end.renderer,viewport:[1280,720],quality:end.quality??'high',wallSeconds,simulationSeconds:end.time-initial.time,probe,heapBefore,heapAfter,samples};
- fs.mkdirSync('test-results',{recursive:true});fs.writeFileSync('test-results/'+label+'.json',JSON.stringify(result,null,2));await page.screenshot({path:'test-results/'+label+'.png'});console.log('M021_BENCH',JSON.stringify(result));
- expect(result.wallSeconds).toBeGreaterThanOrEqual(seconds);expect(result.simulationSeconds).toBeGreaterThan(seconds*(end.version==='0.2.1'?.75:.25));expect(end.peakBullets).toBeGreaterThan(0);expect(errors).toEqual([]);
- if(end.version==='0.2.1'){expect(end.qualityPreference).not.toBe('auto');expect(end.visual.visibleTanks).toBeGreaterThan(0);expect(end.visual.atlasTextures).toBe(3);expect(end.p95FrameMs).toBeGreaterThan(0);}
+ fs.mkdirSync('test-results',{recursive:true});fs.writeFileSync('test-results/'+label+'.json',JSON.stringify(result,null,2));await page.screenshot({path:'test-results/'+label+'.png'});console.log('M03_BENCH',JSON.stringify(result));
+ expect(result.wallSeconds).toBeGreaterThanOrEqual(seconds);expect(result.simulationSeconds).toBeGreaterThan(seconds*(end.version!=='0.2.0'?.75:.25));expect(end.peakBullets).toBeGreaterThan(0);expect(errors).toEqual([]);
+ if(end.version!=='0.2.0'){expect(end.qualityPreference).not.toBe('auto');expect(end.visual.visibleTanks).toBeGreaterThan(0);expect(end.visual.atlasTextures).toBe(3);expect(end.p95FrameMs).toBeGreaterThan(0);}
  return result;
 }
