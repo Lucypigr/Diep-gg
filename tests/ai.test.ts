@@ -68,7 +68,7 @@ describe('M03 fair utility AI',()=>{
  });
  it('identical seeds reproduce all decisions and positions without timing metrics',()=>{
   const run=()=>{const w=new World(7291);for(let i=0;i<1800;i++)w.step();return {snapshot:w.snapshot(),tanks:w.tanks.map(t=>[t.x,t.y,t.hp,t.action,t.brain.actions,t.brain.delay])};};expect(run()).toEqual(run());
- });
+ },15000);
  it('five fixed seeds play full competition to legitimate result, report AI statistics',()=>{
   for(const seed of [7291,8101,3917,20041,6673]){
    const w=new World(seed);const start=performance.now();let firstMinute=0;

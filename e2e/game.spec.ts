@@ -41,7 +41,7 @@ test('death settlement and replay',async({page})=>{await start(page,'?scenario=d
 
 test('M02 public entry, scoreboard, radar and repeated restarts',async({page})=>{
  await page.setViewportSize({width:1280,height:720});await start(page);
- const d=await diag(page);expect(d.version).toBe('0.3.0');expect(d.tanks).toBe(50);expect(d.alive).toBe(50);
+ const d=await diag(page);expect(d.version).toBe('0.3.0');await expect(page.locator('.brand small')).toContainText('M03 · v0.3.0');expect(d.tanks).toBe(50);expect(d.alive).toBe(50);
  await expect(page.locator('#alive')).toHaveText('50 / 50');await expect(page.locator('#ranking li')).toHaveCount(10);await page.locator('#rankToggle').click();await expect(page.locator('#ranking')).toBeHidden();await page.locator('#rankToggle').click();await expect(page.locator('#ranking')).toBeVisible();
  await page.screenshot({path:'test-results/m02-arena.png'});
  for(let i=0;i<3;i++){await page.getByRole('button',{name:'暫停'}).click();await page.getByRole('button',{name:'重新開始'}).click();const q=await diag(page);expect(q.tanks).toBe(50);expect(q.player.level).toBe(1);expect(q.score).toBe(0);}
@@ -89,7 +89,7 @@ test('M03 live AI diagnostic combat screenshots and observed actions',async({pag
  const records:any[]=[];const actions=new Set<string>();let hasAim=false,hasEscape=false;
  for(let i=0;i<20;i++){const d=await diag(page);if(d.mode!=='playing')break;
   for(const a of d.aiVisible??[]){actions.add(a.action);hasAim||=!!a.aim;hasEscape||=!!a.escape;}
-  records.push({time:d.time,ai:d.aiVisible,summary:d.aiSummary});if(i===4||i===9||i===14)await page.screenshot({path:'test-results/m03-ai-demo-'+i+'.png'});
+  records.push({time:d.time,ai:d.aiVisible,summary:d.aiSummary});if(i===2||i===4||i===9||i===14)await page.screenshot({path:'test-results/m03-ai-demo-'+i+'.png'});
   await page.waitForTimeout(200);
  }
  fs.mkdirSync('test-results',{recursive:true});fs.writeFileSync('test-results/m03-ai-demo.json',JSON.stringify(records,null,2));console.log('M03_DEMO',JSON.stringify({actions:[...actions],hasAim,hasEscape}));
