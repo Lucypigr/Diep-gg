@@ -21,7 +21,7 @@ test('desktop: start, shoot crystals, collect, allocate, pause, restart and clea
  expect((await diag(page)).player.x).toBeGreaterThan(initial.player.x+100);
  await expect.poll(async()=>(await diag(page)).player.level,{timeout:8000}).toBeGreaterThanOrEqual(2);
  await page.screenshot({path:'test-results/desktop-game.png'});
- await page.getByRole('button',{name:'技能配點'}).click();await page.getByRole('button',{name:'快速裝填'}).click();expect((await diag(page)).player.skills).toContain('reload');await page.getByRole('button',{name:'返回戰場'}).click();
+ await page.getByRole('button',{name:'技能配點'}).click();await page.getByRole('button',{name:'快速裝填'}).click();await page.locator('#confirmSkill').click();expect((await diag(page)).player.skills).toContain('reload');await page.getByRole('button',{name:'返回戰場'}).click();
  await page.getByRole('button',{name:'暫停'}).click();const time=(await diag(page)).time;await page.waitForTimeout(400);expect((await diag(page)).time).toBe(time);await page.getByRole('button',{name:'重新開始'}).click();expect((await diag(page)).player.level).toBe(1);expect(errors).toEqual([]);
 });
 test('mobile simulated landscape and portrait: simultaneous touch and cancellation',async({browser})=>{
@@ -41,17 +41,17 @@ test('death settlement and replay',async({page})=>{await start(page,'?scenario=d
 
 test('M02 public entry, scoreboard, radar and repeated restarts',async({page})=>{
  await page.setViewportSize({width:1280,height:720});await start(page);
- const d=await diag(page);expect(d.version).toBe('0.4.0');await expect(page.locator('.brand small')).toContainText('M04 · v0.4.0');expect(d.tanks).toBe(50);expect(d.alive).toBe(50);
+ const d=await diag(page);expect(d.version).toBe('0.5.0');await expect(page.locator('.brand small')).toContainText('M05 · v0.5.0');expect(d.tanks).toBe(50);expect(d.alive).toBe(50);
  await expect(page.locator('#alive')).toHaveText('50 / 50');await expect(page.locator('#ranking li')).toHaveCount(10);await page.locator('#rankToggle').click();await expect(page.locator('#ranking')).toBeHidden();await page.locator('#rankToggle').click();await expect(page.locator('#ranking')).toBeVisible();
  await page.screenshot({path:'test-results/m02-arena.png'});
  for(let i=0;i<3;i++){await page.getByRole('button',{name:'暫停'}).click();await page.getByRole('button',{name:'重新開始'}).click();const q=await diag(page);expect(q.tanks).toBe(50);expect(q.player.level).toBe(1);expect(q.score).toBe(0);}
 });
 test('M02 continuous 60-second real browser performance',async({page})=>{
- test.setTimeout(110000);await installProbe(page,'high');await benchmark(page,'?seed=7291','m04-high-60sec',60);
+ test.setTimeout(110000);await installProbe(page,'high');await benchmark(page,'?seed=7291','m05-high-60sec',60);
 });
 test('M04 matched v0.3.0 baseline on same runner',async({page})=>{
  test.skip(!process.env.M021_BASELINE_DIR,'Locked baseline build supplied by CI');
- test.setTimeout(110000);await installProbe(page,'high');await benchmark(page,'http://127.0.0.1:4174/Diep-gg/?seed=7291','m03-baseline-60sec',60);
+ test.setTimeout(110000);await installProbe(page,'high');await benchmark(page,'http://127.0.0.1:4174/Diep-gg/?seed=7291','m04-baseline-60sec',60);
 });
 test('M02.1 standard and performance quality benchmarks, manual resolution',async({browser})=>{
  test.setTimeout(85000);
@@ -95,9 +95,9 @@ test('M03 live AI diagnostic combat screenshots and observed actions',async({pag
  fs.mkdirSync('test-results',{recursive:true});fs.writeFileSync('test-results/m03-ai-demo.json',JSON.stringify(records,null,2));console.log('M03_DEMO',JSON.stringify({actions:[...actions],hasAim,hasEscape}));
  expect(hasAim).toBe(true);expect(hasEscape).toBe(true);expect(actions.size).toBeGreaterThanOrEqual(2);
 });
-test('M04 fixed dense load matched with exact M03',async({browser})=>{
+test('M05 fixed dense load matched with exact M04',async({browser})=>{
  test.skip(!process.env.M021_BASELINE_DIR,'Published baseline supplied by CI');test.setTimeout(90000);
- for(const [port,label] of [[4174,'m03-fixed-dense'],[4173,'m04-fixed-dense']] as const){
+ for(const [port,label] of [[4174,'m04-fixed-dense'],[4173,'m05-fixed-dense']] as const){
   const context=await browser.newContext(),page=await context.newPage();await installProbe(page,'high');
   await benchmark(page,'http://127.0.0.1:'+port+'/Diep-gg/?scenario=render-stress&seed=7291',label,8);await context.close();
  }
@@ -124,4 +124,24 @@ test('M04 both touch rotations can select full lab cards and trigger active abil
 });
 test('M04 50 mixed classes in a real browser with live projectiles and ability pools',async({page})=>{
  await installProbe(page,'high');await page.setViewportSize({width:1280,height:720});await start(page,'?scenario=profession-stress&seed=7291');await page.waitForTimeout(10000);const d=await diag(page);expect(d.tanks).toBe(50);expect(d.peakBullets).toBeGreaterThan(80);expect(d.combat.peakSummons).toBeGreaterThan(0);expect(d.combat.peakFields).toBeGreaterThan(0);expect(d.combat.peakSummons).toBeLessThanOrEqual(128);await page.screenshot({path:'test-results/m04-profession-stress.png'});fs.writeFileSync('test-results/m04-profession-stress.json',JSON.stringify(d,null,2));console.log('M04_PROFESSION_STRESS',JSON.stringify({fps:d.fps,p95:d.p95FrameMs,peakBullets:d.peakBullets,combat:d.combat,visual:d.visual,simulationMs:d.simulationMs,renderCpuMs:d.renderCpuMs,time:d.time}));
+});
+
+test('M05 isolated mobile tree: purchase gates, confirmation, pause and cross-family',async({browser})=>{
+ for(const [width,height] of [[390,844],[844,390]]){
+  const context=await browser.newContext({viewport:{width,height},hasTouch:true,isMobile:true,deviceScaleFactor:1}),page=await context.newPage();
+  await page.goto('?scenario=skill-lab');await page.getByRole('button',{name:'進入戰場'}).click();await page.locator('[data-job=prototype]').click();await page.locator('#confirmJob').click();
+  await page.getByRole('button',{name:'技能配點'}).click();await expect(page.locator('[data-skill=multishot]')).toHaveAttribute('data-status','locked');const before=await diag(page);
+  await page.locator('[data-skill=reload]').click();await page.locator('#confirmSkill').click();await page.locator('[data-skill=velocity]').click();await page.locator('#confirmSkill').click();await expect(page.locator('[data-skill=multishot]')).toHaveAttribute('data-status','available');
+  await page.locator('[data-skill=multishot]').click();await page.locator('#confirmSkill').click();await page.locator('[data-family=defense]').click();await page.locator('[data-skill=armor]').click();await page.locator('#confirmSkill').click();
+  const after=await diag(page);expect(after.player.points).toBe(35);expect(after.player.spent).toBe(4);expect(after.time).toBe(before.time);await page.screenshot({path:'test-results/m05-mobile-tree-'+width+'.png'});await page.locator('#resume').click();await expect.poll(async()=>(await diag(page)).mode).toBe('playing');await context.close();
+ }
+});
+test('M05 six legal builds in live isolated skill lab, captures actual firing',async({page})=>{
+ test.setTimeout(100000);await page.setViewportSize({width:1280,height:720});await page.goto('?scenario=skill-lab');await page.getByRole('button',{name:'進入戰場'}).click();await page.locator('[data-job=prototype]').click();await page.locator('#confirmJob').click();
+ for(const id of ['barrage','sniper','cluster','hunt','shield','mixed']){
+  await page.getByRole('button',{name:'技能配點'}).click();await page.locator('[data-build='+id+']').click();await expect.poll(async()=>(await diag(page)).mode).toBe('playing');const d=await diag(page);expect(d.player.spent).toBeGreaterThan(10);expect(d.player.spent+d.player.points).toBe(39);await page.mouse.move(d.screen.x+280,d.screen.y);await page.mouse.down();await expect.poll(async()=>(await diag(page)).player.skillStats.shots,{timeout:10000}).toBeGreaterThan(0);await page.screenshot({path:'test-results/m05-build-'+id+'.png'});await page.mouse.up();
+ }
+});
+test('M05 dense mixed class and skill battle performance',async({page})=>{
+ test.setTimeout(60000);await installProbe(page,'high');await benchmark(page,'?scenario=skill-stress&seed=7291','m05-skill-stress',12);expect((await diag(page)).tanks).toBe(50);await page.screenshot({path:'test-results/m05-skill-stress.png'});
 });

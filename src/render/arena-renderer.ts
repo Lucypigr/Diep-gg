@@ -1,6 +1,7 @@
 import Phaser from 'phaser';
 import {OBSTACLES,RESOURCES,ZONES} from '../core/config';
 import {job} from '../core/jobs';
+import {shieldCapacity} from '../core/skill-combat';
 import {visibleTo} from '../core/combat';
 import type {World,Tank,Target} from '../core/world';
 import {ATLAS,COLORS,colorIndex,makeAtlas} from './atlas';
@@ -77,8 +78,10 @@ export class ArenaRenderer{
    this.bodies.take(body,x,y,undefined,undefined,tint,alpha,t.body);
    if(t.flash){this.bodies.take(body,x,y,undefined,undefined,0xffffff,.65*alpha,t.body).setTintFill(0xc9ffff);}
    this.turrets.take(turret,x,y,undefined,undefined,tint,alpha,t.aim);
-   if(t.native.shield>0)this.effects.take('fx-ring',x,y,68,68,0x72bcff,.42+t.native.shield/job(t.job).shield*.35);
+   if(t.native.shield>0)this.effects.take('fx-ring',x,y,68,68,0x72bcff,.42+t.native.shield/Math.max(1,shieldCapacity(t))*.35);
    if(t.native.charge>0)this.effects.take('fx-ring',x,y,65,65,0xffe5a0,.3+t.native.charge/Math.max(.1,job(t.job).charge)*.55);
+   if(t.skill.markedUntil>world.time)this.effects.take('fx-ring',x,y,55,55,0xffc17e,.48);
+   if(t.skill.slowUntil>world.time)this.effects.take('fx-ring',x,y,78,78,0x69d9ff,.25);
    if(t.native.phase>0)this.effects.take('fx-ring',x,y,76,76,0xc29bff,.6);
    if(t.cooldown>t.stats.interval-.045)this.effects.take('muzzle',x+Math.cos(t.aim)*37,y+Math.sin(t.aim)*37,undefined,undefined,c);
    this.bar(x,y-32,48,5,t.hp/t.stats.maxHp,c);
@@ -88,8 +91,8 @@ export class ArenaRenderer{
   for(const id of this.visibleLabels)if(!this.nextLabels.has(id))this.labels.get(id)?.setVisible(false);
   const tmp=this.visibleLabels;this.visibleLabels=this.nextLabels;this.nextLabels=tmp;
   for(const s of world.combat.summons)if(s.hp>0&&this.visible(s.x,s.y)){const c=s.owner===p.id?0x69f2ce:0xffb78d;this.bodies.take('summon',s.x-ox,s.y-oy,s.r*2.6,s.r*2.6,c,1,s.aim);this.bar(s.x-ox,s.y-oy-s.r-4,s.r*2,3,s.hp/s.maxHp,s.owner===p.id?COLORS[0]:COLORS[1]);}
-  for(const f of world.combat.fields)if(f.life>0&&this.visible(f.x,f.y,f.r)){this.effects.take('fx-field',f.x-ox,f.y-oy,f.r*2,f.r*2,f.type==='fire'?0xff9952:0xb38bff,.38,f.type==='gravity'?world.time*.55:0);}
-  for(const e of world.combat.effects)if(this.visible((e.x+e.endX)/2,(e.y+e.endY)/2,e.r+Math.hypot(e.endX-e.x,e.endY-e.y)/2)){const c=e.type==='beam'?0x8bfbff:e.type==='arc'?0xc4f6ff:e.type==='phase'?0xc496ff:e.type==='shield'?0x91cfff:0xffc17e,d=Math.hypot(e.endX-e.x,e.endY-e.y);
+  for(const f of world.combat.fields)if(f.life>0&&this.visible(f.x,f.y,f.r)){this.effects.take('fx-field',f.x-ox,f.y-oy,f.r*2,f.r*2,f.type==='fire'?0xff9952:f.type==='mine'?0xe7c464:f.type==='delay'||f.type==='chain'?0xffca7d:0xb38bff,.38,f.type==='gravity'?world.time*.55:0);}
+  for(const e of world.combat.effects)if(this.visible((e.x+e.endX)/2,(e.y+e.endY)/2,e.r+Math.hypot(e.endX-e.x,e.endY-e.y)/2)){const c=e.type==='crit'?0xffff70:e.type==='beam'?0x8bfbff:e.type==='arc'?0xc4f6ff:e.type==='phase'?0xc496ff:e.type==='shield'?0x91cfff:0xffc17e,d=Math.hypot(e.endX-e.x,e.endY-e.y);
    if(d>1)this.effects.take('fx-line',(e.x+e.endX)/2-ox,(e.y+e.endY)/2-oy,d,e.r,c,.8,Math.atan2(e.endY-e.y,e.endX-e.x));else this.effects.take('fx-ring',e.x-ox,e.y-oy,e.r*2,e.r*2,c,.7);}
   for(const v of particles.items)if(this.visible(v.x,v.y)){const r=v.max>.5?4:2.5;this.effects.take('dot'+v.color,v.x-ox,v.y-oy,r*2.5,r*2.5,0xffffff,v.life/v.max);}
   for(const pool of this.pools)pool.end();

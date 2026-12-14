@@ -1,7 +1,7 @@
 import {describe,it,expect} from 'vitest';
 import {World} from '../src/core/world';
 import {CONFIG,RESOURCES,OBSTACLES} from '../src/core/config';
-import {xpNeeded,progress,gain,buy,stats,BASE,SKILLS} from '../src/core/progression';
+import {xpNeeded,progress,gain,buy,stats,BASE,LEGACY_SKILLS} from '../src/core/progression';
 import {BulletPool,Spatial} from '../src/core/spatial';
 import {idle,normalize} from '../src/core/input';
 import {decide} from '../src/core/ai';
@@ -12,8 +12,8 @@ describe('progression',()=>{
  it('large pickup levels multiple times',()=>{const p=progress();expect(gain(p,100)).toBe(2);expect(p.level).toBe(3);expect(p.points).toBe(2);});
  it('cap 40 and 39 points',()=>{const p=progress();gain(p,1e9);expect(p.level).toBe(40);expect(p.points).toBe(39);expect(p.earned).toBe(39);expect(p.xp).toBe(0);expect(gain(p,100)).toBe(0);});
  it('no skills without points',()=>expect(buy(progress(),'armor')).toBe(false));
- for(const s of SKILLS)it('skill applied once: '+s.id,()=>{const p=progress();gain(p,1e9);expect(buy(p,s.id)).toBe(true);expect(buy(p,s.id)).toBe(false);expect(p.points).toBe(38);const after=stats(p);expect(after).not.toEqual(BASE);});
- it('six effects and unused points',()=>{const p=progress();gain(p,1e9);SKILLS.forEach(s=>buy(p,s.id));const a=stats(p);expect(a.interval).toBeLessThan(BASE.interval);expect(a.bulletSpeed).toBeGreaterThan(BASE.bulletSpeed);expect(a.damage).toBeGreaterThan(BASE.damage);expect(a.bulletRadius).toBeGreaterThan(BASE.bulletRadius);expect(a.pierce).toBe(1);expect(a.maxHp).toBe(130);expect(a.speed).toBeGreaterThan(BASE.speed);expect(p.points).toBe(33);});
+ for(const s of LEGACY_SKILLS)it('skill applied once: '+s.id,()=>{const p=progress();gain(p,1e9);expect(buy(p,s.id)).toBe(true);expect(buy(p,s.id)).toBe(false);expect(p.points).toBe(38);const after=stats(p);expect(after).not.toEqual(BASE);});
+ it('six effects and unused points',()=>{const p=progress();gain(p,1e9);LEGACY_SKILLS.forEach(s=>buy(p,s.id));const a=stats(p);expect(a.interval).toBeLessThan(BASE.interval);expect(a.bulletSpeed).toBeGreaterThan(BASE.bulletSpeed);expect(a.damage).toBeGreaterThan(BASE.damage);expect(a.bulletRadius).toBeGreaterThan(BASE.bulletRadius);expect(a.pierce).toBe(1);expect(a.maxHp).toBe(130);expect(a.speed).toBeGreaterThan(BASE.speed);expect(p.points).toBe(33);});
 });
 describe('simulation',()=>{
  it('normalizes diagonal',()=>expect(Math.hypot(normalize(1,1).x,normalize(1,1).y)).toBeCloseTo(1));

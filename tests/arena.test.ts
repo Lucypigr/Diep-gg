@@ -1,7 +1,7 @@
 import {describe,it,expect} from 'vitest';
 import {World,deathDrop,compareRank} from '../src/core/world';
 import {CONFIG,OBSTACLES,RESOURCES,zoneAt,dist2} from '../src/core/config';
-import {BASE,SKILLS} from '../src/core/progression';
+import {BASE,SKILLS,spent} from '../src/core/progression';
 import {decide} from '../src/core/ai';
 const arena=(seed=7291)=>new World(seed);
 describe('M02 competition',()=>{
@@ -25,6 +25,6 @@ describe('M02 competition',()=>{
  if(snapshots.at(-1)?.time!==w.snapshot().time)snapshots.push(w.snapshot());
  const grown=w.tanks.filter(t=>t.progress.level>1).length,aiKills=w.tanks.slice(1).reduce((a,t)=>a+t.kills,0);
  console.log('M02_SIM',JSON.stringify({seed:7291,wallSeconds:(performance.now()-begin)/1000,firstDeath:w.firstDeath,stuckSamples:stuck,peak,aiKills,grown,snapshots,skills:w.tanks.filter(t=>t.progress.skills.size>0).length}));
- expect(['time','last']).toContain(w.result?.reason);if(w.result?.reason==='time')expect(w.time).toBeCloseTo(CONFIG.matchSeconds,4);else expect(w.aliveCount).toBe(1);expect(snapshots.find(s=>s.time===60)?.alive).toBeGreaterThanOrEqual(35);expect(stuck).toBeLessThan(15);expect(grown).toBeGreaterThan(20);expect(aiKills).toBeGreaterThan(0);expect(peak).toBeLessThanOrEqual(CONFIG.bulletCap);expect(w.loot.length).toBeLessThanOrEqual(CONFIG.lootCap);for(const t of w.tanks){expect(t.progress.skills.size).toBeLessThanOrEqual(SKILLS.length);expect(t.progress.earned).toBe(t.progress.points+t.progress.skills.size);expect(t.progress.level).toBeLessThanOrEqual(40);}
+ expect(['time','last']).toContain(w.result?.reason);if(w.result?.reason==='time')expect(w.time).toBeCloseTo(CONFIG.matchSeconds,4);else expect(w.aliveCount).toBe(1);expect(snapshots.find(s=>s.time===60)?.alive).toBeGreaterThanOrEqual(35);expect(stuck).toBeLessThan(15);expect(grown).toBeGreaterThan(20);expect(aiKills).toBeGreaterThan(0);expect(peak).toBeLessThanOrEqual(CONFIG.bulletCap);expect(w.loot.length).toBeLessThanOrEqual(CONFIG.lootCap);for(const t of w.tanks){expect(t.progress.skills.size).toBeLessThanOrEqual(SKILLS.length);expect(t.progress.earned).toBe(t.progress.points+spent(t.progress));expect(t.progress.level).toBeLessThanOrEqual(40);}
  },120000);
 });

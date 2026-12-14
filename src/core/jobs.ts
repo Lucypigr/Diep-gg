@@ -1,3 +1,4 @@
+import {V} from './skills';
 import {BASE,stats,type Stats,type Progress} from './progression';
 export type Weapon='gun'|'spread'|'tactical'|'rail'|'shell'|'inferno'|'missile'|'pulse'|'arc'|'beam';
 export type Ability='none'|'shield'|'dash'|'deploy'|'gravity'|'phase';
@@ -32,7 +33,7 @@ config('phase','相位旅者','anomaly',2,'anomaly','安全傳送 · 短暫相�
 ];
 export const JOB_BY_ID=new Map(JOBS.map(j=>[j.id,j]));
 export const job=(id:string)=>JOB_BY_ID.get(id)??JOBS[0];
-export function classStats(p:Progress,id:string){return stats(p,job(id).base);}
+export function classStats(p:Progress,id:string){const j=job(id),s=stats(p,j.base);if(p.skills.has('destruction')&&(p.skills.has('explosive')||p.skills.has('mines')||['shell','inferno','missile'].includes(j.weapon)))s.interval*=V('destruction')[2];return s;}
 export function evolutionChoices(id:string,level:number){const j=job(id);return level>=(j.stage===0?8:22)&&j.stage<2?JOBS.filter(v=>v.parent===id):[];}
 export const maxCharges=(id:string)=>id==='cheetah'?3:1;
 export type Native={cooldown:number;shield:number;shieldDelay:number;reflect:number;charge:number;beam:number;beamAngle:number;beamTick:number;dash:number;phase:number;charges:number;ramAt:number;lastFire:number;lastHurt:number;reactive:number;reactAt:number;chainAt:number;hidden:boolean};

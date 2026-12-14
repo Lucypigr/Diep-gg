@@ -1,6 +1,8 @@
 import {describe,it,expect} from 'vitest';
 import {World} from '../src/core/world';
 import {CONFIG,OBSTACLES,dist2} from '../src/core/config';
+import {spent,canBuy} from '../src/core/skills';
+import {skillSummary} from '../src/core/skill-combat';
 import {BASE,gain,SKILLS} from '../src/core/progression';
 import {createBrain,roster,DIFFICULTIES,PERSONALITIES,PROFILES,observe,tickAI,decide,intercept,collisionRisk,lineClear,nextSkill,MEMORY_SECONDS} from '../src/core/ai';
 
@@ -61,10 +63,9 @@ describe('M03 fair utility AI',()=>{
  it('detects repeated lack of motion and triggers unstuck',()=>{
   const {w,t,p}=fixture();p.x=4000;w.reindex();t.goal={x:2000,y:1800};for(let i=0;i<6;i++){w.time=2+i*.3;t.command={mx:1,my:0,aim:0,fire:false};decide(t,w);}expect(t.brain.stuckEvents).toBeGreaterThan(0);
  });
- it('all personality skill plans use earned points and six existing upgrades only',()=>{
+ it('all personality skill plans use earned points and legal single-purchase upgrades',()=>{
   for(const personality of PERSONALITIES){const {w,t}=fixture();t.brain=createBrain(t,'expert',personality);expect(w.purchase(t,nextSkill(t)!)).toBe(false);gain(t.progress,20000);
-   for(let i=0;i<6;i++)expect(w.purchase(t,nextSkill(t)!)).toBe(true);
-   expect(nextSkill(t)).toBeUndefined();expect(t.progress.skills.size).toBe(SKILLS.length);expect(t.progress.earned).toBe(t.progress.points+t.progress.skills.size);}
+   for(let i=0;i<49;i++){const id=nextSkill(t);if(!id)break;expect(canBuy(t.progress,id)).toBe(true);expect(w.purchase(t,id)).toBe(true);}expect(t.progress.skills.size).toBeGreaterThanOrEqual(6);expect(t.progress.earned).toBe(t.progress.points+spent(t.progress));}
  });
  it('identical seeds reproduce all decisions and positions without timing metrics',()=>{
   const run=()=>{const w=new World(7291);for(let i=0;i<1800;i++)w.step();return {snapshot:w.snapshot(),tanks:w.tanks.map(t=>[t.x,t.y,t.hp,t.action,t.brain.actions,t.brain.delay])};};expect(run()).toEqual(run());
@@ -75,10 +76,10 @@ describe('M03 fair utility AI',()=>{
    for(let tick=0;tick<CONFIG.matchSeconds*60&&!w.result;tick++){if(w.player.alive&&tickAI(w.player,w,CONFIG.step)){w.autoEvolve(w.player);const skill=nextSkill(w.player);if(skill&&w.player.progress.points)w.purchase(w.player,skill);}w.step();if(tick===3599)firstMinute=w.aliveCount;}
    const summary=w.aiSummary().map(d=>({...d,hitRate:d.hits/(d.shots||1),dodgeRate:d.dodgeSuccess/(d.dodgeAttempts||1)}));
    const personalities=PERSONALITIES.map(personality=>({personality,actions:w.tanks.filter(t=>t!==w.player&&t.brain.personality===personality).reduce<Record<string,number>>((out,t)=>{for(const [k,v] of Object.entries(t.brain.actions))out[k]=(out[k]??0)+v;return out;},{})}));
-   console.log('M04_SIM',JSON.stringify({classes:w.classSummary(),peakSummons:w.combat.peakSummons,peakFields:w.combat.peakFields,seed,wallSeconds:(performance.now()-start)/1000,firstMinute,snapshot:w.snapshot(),summary,personalities}));
-   expect(w.result).not.toBeNull();expect(w.time).toBeLessThanOrEqual(CONFIG.matchSeconds);if(w.result?.reason==='time')expect(w.time).toBeCloseTo(CONFIG.matchSeconds,4);else expect(w.aliveCount).toBeLessThanOrEqual(1);
+   console.log('M05_SIM',JSON.stringify({skillSummary:skillSummary(w),peakEffects:w.combat.peakEffects,peakBullets:w.peakBullets,classes:w.classSummary(),peakSummons:w.combat.peakSummons,peakFields:w.combat.peakFields,seed,wallSeconds:(performance.now()-start)/1000,firstMinute,snapshot:w.snapshot(),summary,personalities}));
+   expect(skillSummary(w).valid).toBe(true);expect(w.result).not.toBeNull();expect(w.time).toBeLessThanOrEqual(CONFIG.matchSeconds);if(w.result?.reason==='time')expect(w.time).toBeCloseTo(CONFIG.matchSeconds,4);else expect(w.aliveCount).toBeLessThanOrEqual(1);
    expect(firstMinute).toBeGreaterThanOrEqual(35);expect(w.totalKills).toBeGreaterThan(0);expect(w.peakBullets).toBeLessThanOrEqual(CONFIG.bulletCap);expect(summary.every(d=>d.decisions>0&&d.hits<=d.shots&&d.dodgeSuccess<=d.dodgeAttempts)).toBe(true);
-   for(const t of w.tanks)expect(t.progress.earned).toBe(t.progress.points+t.progress.skills.size);
+   for(const t of w.tanks)expect(t.progress.earned).toBe(t.progress.points+spent(t.progress));
   }
  },180000);
 });

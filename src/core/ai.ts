@@ -2,6 +2,8 @@ import {dist2,clamp,OBSTACLES,zoneAt,RESOURCES,randomSeed,type Vec} from './conf
 import type {Tank,World} from './world';
 import type {Command} from './input';
 import {job} from './jobs';
+import {SKILLS,SKILL_MAP,spent} from './skills';
+import {shieldCapacity,spreadFactor} from './skill-combat';
 import {visibleTo} from './combat';
 import type {Bullet} from './spatial';
 
@@ -144,9 +146,9 @@ function tactical(t:Tank,w:World,o:Observation):Decision{
  if(action==='harvest'&&rock){aim=angle(t,rock);aimPoint=rock;fire=dist2(t,rock)<t.stats.range**2;if(dist2(t,rock)<(j.ram?85:185)**2)desired={x:0,y:0};}
  if((action==='fight'||action==='chase')&&fightTarget&&target?.id===fightTarget.id){
   const v={x:fightTarget.vx*p.lead,y:fightTarget.vy*p.lead},point=intercept(t,fightTarget,v,j.weapon==='beam'||j.weapon==='pulse'?5000:t.stats.bulletSpeed,t.stats.range);
-  aimPoint=point??fightTarget;aim=angle(t,aimPoint);if(Math.hypot(fightTarget.vx,fightTarget.vy)>5)aim+=(w.rng()-.5)*p.error*2;
+  aimPoint=point??fightTarget;aim=angle(t,aimPoint);if(Math.hypot(fightTarget.vx,fightTarget.vy)>5)aim+=(w.rng()-.5)*p.error*2*spreadFactor(t,w.time);
   fire=!!point&&lineClear(t,aimPoint,t.stats.bulletRadius);
-  const side=t.id%2?1:-1,optimal=t.job==='prototype'?clamp(t.stats.range*.46,240,365):j.optimal,toward=angle(t,fightTarget);
+  const side=t.id%2?1:-1,optimal=(t.job==='prototype'?clamp(t.stats.range*.46,240,365):j.optimal)+(t.progress.skills.has('longRange')?55:0)+(t.progress.skills.has('explosive')?22:0),toward=angle(t,fightTarget);
   desired=polar(d<optimal-65?toward+Math.PI:d>optimal+75?toward:toward+side*Math.PI/2);
   if(p.cover>.5&&w.time-fightTarget.shotAt<.22&&hp>.75&&d>optimal)desired=polar(toward);
  }
@@ -174,7 +176,7 @@ function tactical(t:Tank,w:World,o:Observation):Decision{
  if(!escape&&(action==='cover'||action==='retreat'||action==='unstuck'))escape={x:t.x+move.x*120,y:t.y+move.y*120};
  const inCombat=action==='fight'||action==='chase',inDanger=action==='retreat'||action==='dodge'||action==='cover';
  const canUse=t.native.cooldown<=0||j.ability==='dash'&&t.native.charges>0;
- const ability=canUse&&(j.ability==='deploy'&&(inCombat||action==='harvest')||j.ability==='shield'&&hp<.80&&t.native.shield<j.shield*.6&&!!threat||j.ability==='dash'&&((inCombat&&d<300&&d>65)||inDanger)||j.ability==='gravity'&&!!threat&&d<310&&inCombat||j.ability==='phase'&&(inDanger||inCombat&&hp<.65&&d<240));
+ const ability=canUse&&(j.ability==='deploy'&&(inCombat||action==='harvest')||j.ability==='shield'&&hp<.80&&t.native.shield<shieldCapacity(t)*.6&&!!threat||j.ability==='dash'&&((inCombat&&d<300&&d>65)||inDanger)||j.ability==='gravity'&&!!threat&&d<310&&inCombat||j.ability==='phase'&&(inDanger||inCombat&&hp<.65&&d<240));
  if(ability&&(j.ability==='dash'||j.ability==='phase')&&inDanger)aim=Math.atan2(move.y,move.x);
  return {command:{mx:move.x,my:move.y,aim,fire,ability},action,targetId:target?.id??null,aimPoint,escape,evade};
 }
@@ -191,4 +193,12 @@ export function tickAI(t:Tank,w:World,dt:number):boolean{
  return false;
 }
 const PRIORITY:Record<Personality,string[]>={predator:['velocity','caliber','reload','light','armor','pierce'],farmer:['reload','caliber','light','pierce','armor','velocity'],opportunist:['light','caliber','velocity','reload','armor','pierce'],tactician:['velocity','light','armor','reload','caliber','pierce'],berserker:['caliber','reload','armor','pierce','velocity','light'],survivor:['armor','light','velocity','reload','caliber','pierce'],territorial:['armor','reload','pierce','caliber','velocity','light'],builder:['reload','velocity','caliber','pierce','armor','light']};
-export function nextSkill(t:Tank){return PRIORITY[t.brain.personality].find(id=>!t.progress.skills.has(id));}
+const FAMILY_PREF:Record<Personality,string[]>={predator:['precision','ballistic','defense'],farmer:['ballistic','explosive','defense'],opportunist:['precision','explosive','ballistic'],tactician:['precision','defense','explosive'],berserker:['explosive','ballistic','precision'],survivor:['defense','ballistic','precision'],territorial:['defense','explosive','ballistic'],builder:['ballistic','precision','explosive','defense']};
+export function nextSkill(t:Tank){
+ const p=t.progress;if(!p.points)return;const j=job(t.job),native=j.family==='guardian'?'defense':j.family==='artillery'?'explosive':j.family==='sniper'?'precision':j.family==='assault'?'ballistic':undefined;
+ const prefer=FAMILY_PREF[t.brain.personality],counts:Record<string,number[]>={};for(const id of p.skills){const s=SKILL_MAP.get(id)!;const a=counts[s.family]??=[0,0,0,0];a[0]++;a[s.tier]++;}const owned=(f:string)=>counts[f]?.[0]??0;const budget=Math.min(p.points,39-spent(p));const unlocked=(s:typeof SKILLS[number])=>!p.skills.has(s.id)&&(s.tier===1||(counts[s.family]?.[s.tier-1]??0)>=2);
+ const rank=(s:typeof SKILLS[number])=>{const k=prefer.indexOf(s.family),prior=PRIORITY[t.brain.personality].indexOf(s.id);let value=(s.family===native?1.6:0)+(k>=0?2.2-k*.5:0)+Math.min(owned(s.family),8)*.18+s.tier*.35+(s.index===12?2.5:0)+(prior>=0?(6-prior)*.14:0);
+ if(s.compat==='projectile'&&['beam','pulse'].includes(j.weapon))value-=5;if(s.compat==='explosion'&&!['shell','inferno','missile'].includes(j.weapon)&&!p.skills.has('explosive')&&!p.skills.has('mines'))value-=4;
+ if(s.compat==='ability'&&j.ability==='none')value-=3;return value+(t.id%7)*.01-(s.index%3)*.015;};
+ let best:string|undefined,bestRank=-Infinity,reserveRank=-Infinity;for(const s of SKILLS){if(!unlocked(s))continue;const r=rank(s);if(s.cost<=budget&&r>bestRank){best=s.id;bestRank=r;}if(s.cost===2)reserveRank=Math.max(reserveRank,r);}if(p.points===1&&p.level<40&&reserveRank>bestRank+.8)return;return best;
+}
