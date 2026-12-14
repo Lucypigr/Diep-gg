@@ -129,11 +129,11 @@ test('M04 50 mixed classes in a real browser with live projectiles and ability p
 test('M05 isolated mobile tree: purchase gates, confirmation, pause and cross-family',async({browser})=>{
  for(const [width,height] of [[390,844],[844,390]]){
   const context=await browser.newContext({viewport:{width,height},hasTouch:true,isMobile:true,deviceScaleFactor:1}),page=await context.newPage();
-  await page.goto('?scenario=skill-lab');await page.getByRole('button',{name:'進入戰場'}).click();await page.locator('[data-job=prototype]').click();await page.locator('#confirmJob').click();
-  await page.getByRole('button',{name:'技能配點'}).click();await expect(page.locator('[data-skill=multishot]')).toHaveAttribute('data-status','locked');const before=await diag(page);
-  await page.locator('[data-skill=reload]').click();await page.locator('#confirmSkill').click();await page.locator('[data-skill=velocity]').click();await page.locator('#confirmSkill').click();await expect(page.locator('[data-skill=multishot]')).toHaveAttribute('data-status','available');
-  await page.locator('[data-skill=multishot]').click();await page.locator('#confirmSkill').click();await page.locator('[data-family=defense]').click();await page.locator('[data-skill=armor]').click();await page.locator('#confirmSkill').click();
-  const after=await diag(page);expect(after.player.points).toBe(35);expect(after.player.spent).toBe(4);expect(after.time).toBe(before.time);await page.screenshot({path:'test-results/m05-mobile-tree-'+width+'.png'});await page.locator('#resume').click();await expect.poll(async()=>(await diag(page)).mode).toBe('playing');await context.close();
+  await page.goto('?scenario=skill-lab');await page.getByRole('button',{name:'進入戰場'}).tap();await page.locator('[data-job=prototype]').tap();await page.locator('#confirmJob').tap();
+  await page.getByRole('button',{name:'技能配點'}).tap();await expect(page.locator('[data-skill=multishot]')).toHaveAttribute('data-status','locked');const before=await diag(page);
+  await page.locator('[data-skill=reload]').tap();await page.locator('#confirmSkill').tap();await page.locator('[data-skill=velocity]').tap();await page.locator('#confirmSkill').tap();await expect(page.locator('[data-skill=multishot]')).toHaveAttribute('data-status','available');
+  await page.locator('[data-skill=multishot]').tap();await page.locator('#confirmSkill').tap();await page.locator('[data-family=defense]').tap();await page.locator('[data-skill=armor]').tap();await page.locator('#confirmSkill').tap();
+  const after=await diag(page);expect(after.player.points).toBe(35);expect(after.player.spent).toBe(4);expect(after.time).toBe(before.time);const detail=await page.locator('#skillDetails').boundingBox(),line=await page.locator('#skillDetails small').last().boundingBox(),confirm=await page.locator('#confirmSkill').boundingBox();expect(detail&&line&&confirm).toBeTruthy();expect(line!.y+line!.height).toBeLessThanOrEqual(detail!.y+detail!.height+1);expect(detail!.y+detail!.height).toBeLessThanOrEqual(confirm!.y+1);await page.screenshot({path:'test-results/m05-mobile-tree-'+width+'.png'});await page.locator('#resume').tap();await expect.poll(async()=>(await diag(page)).mode).toBe('playing');await context.close();
  }
 });
 test('M05 six legal builds in live isolated skill lab, captures actual firing',async({page})=>{
