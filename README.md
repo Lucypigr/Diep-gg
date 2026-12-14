@@ -16,6 +16,8 @@ v0.3.0 · M03 擬人化戰鬥 AI
 - 開始畫面可切換休閒、標準、挑戰；標準五種難度比例為 10／16／14／7／2，數值完全相同，差異來自反應、瞄準、閃避與戰術。八種個性獨立分配。
 - M03 開發診斷：`?scenario=ai-demo&diagnostics=1` 為獨立場景，顯示可見 AI 的感知圓、預判線及撤離方向。公開正常戰局仍是 50 人；未啟用 FPS 時不畫診斷線。
 
+v0.3.0 已於 2026-12-15（台灣）正式部署：[發布驗證](https://github.com/Lucypigr/Diep-gg/actions/runs/49347585315)；78 項 Vitest + 13 項 Playwright 全數通過，正式入口版本與建置資源一致。高畫質同 runner 60 秒 16.64→16.11 FPS，效能畫質短測 26.00 FPS；非 iPhone 真機。詳細數據、戰局與已知限制見 CHANGELOG。
+
 ## 開發
 Node.js 22 LTS，`npm ci`、`npm run dev`；網址含 /Diep-gg/。
 `npm run check`、`npm test`、`npm run build`、`npx playwright install chromium`、`npm run e2e`。
