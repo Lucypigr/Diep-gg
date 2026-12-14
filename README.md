@@ -19,6 +19,8 @@ Node.js 22 LTS，`npm ci`、`npm run dev`；網址含 /Diep-gg/。
 Phaser 3.90.0、TypeScript 5.9.3、Vite 6.4.6、Vitest 5.1.2、Playwright 1.56.1，依賴鎖定於 package-lock.json。
 無後端。GitHub Pages 已啟用 Actions source，透過 Actions 上傳 dist。v0.2.0 已於 2026-12-15（台灣）正式部署；[驗證與部署紀錄](https://github.com/Lucypigr/Diep-gg/actions/runs/49332485470)。52 項 Vitest、6 項 Playwright 全數通過。60 秒軟體 WebGL 平均 16.62 FPS，未達 60 FPS；不代表 iPhone 真機效能。
 
+v0.2.1 已於 2026-12-15（台灣）正式部署：[發布驗證](https://github.com/Lucypigr/Diep-gg/actions/runs/49339425016)；60 項 Vitest + 10 項 Playwright 通過。兩次同 runner 高畫質 60 秒 FPS 分別 14.82→20.28、9.21→12.75（+36.9%／+38.4%），效能模式短測 31.00／19.80 FPS；SwiftShader 非 iPhone 效能，尚未達 60 FPS。完整數據見 CHANGELOG。
+
 M02.1 預生成原創圖集、重用 Sprite 及文字、TileSprite 格線，保持 M02 戰鬥／AI／60Hz 規則不變。WebGL 關閉多重取樣，保留圖集抗鋸齒及線性過濾；固定步長累積使用實際影格間隔（長停頓最多補 15 步），避免低 FPS 時 Phaser 平滑 delta 造成模擬變慢。繪圖 CPU 與 Phaser 提交 CPU 分開量測，實際 GPU raster 時間未取得。
 
 測試情境：`?scenario=training` 固定三個入門晶片、無 AI 干擾；`?scenario=duel` 低血量近距離敵人，用於驗證死亡結算。`?scenario=render-stress` 為隔離開發情境，50 輛以原射速/射程朝外射擊 10 模擬秒後回到原 AI，用於重現 100+ 投射物，不影響正式入口。預設入口不啟用這些情境。
