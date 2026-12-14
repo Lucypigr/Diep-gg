@@ -26,7 +26,7 @@ export async function benchmark(page:Page,url:string,label:string,seconds=60){
  const heapAfter=await session.send('Runtime.getHeapUsage');await session.detach();
  const result={label,version:end.version,renderer:end.renderer,viewport:[1280,720],quality:end.quality??'high',wallSeconds,simulationSeconds:end.time-initial.time,probe,heapBefore,heapAfter,samples};
  fs.mkdirSync('test-results',{recursive:true});fs.writeFileSync('test-results/'+label+'.json',JSON.stringify(result,null,2));await page.screenshot({path:'test-results/'+label+'.png'});console.log('M021_BENCH',JSON.stringify(result));
- expect(result.wallSeconds).toBeGreaterThanOrEqual(seconds);expect(result.simulationSeconds).toBeGreaterThan(seconds/4);expect(end.peakBullets).toBeGreaterThan(0);expect(errors).toEqual([]);
+ expect(result.wallSeconds).toBeGreaterThanOrEqual(seconds);expect(result.simulationSeconds).toBeGreaterThan(seconds*(end.version==='0.2.1'?.75:.25));expect(end.peakBullets).toBeGreaterThan(0);expect(errors).toEqual([]);
  if(end.version==='0.2.1'){expect(end.qualityPreference).not.toBe('auto');expect(end.visual.visibleTanks).toBeGreaterThan(0);expect(end.visual.atlasTextures).toBe(3);expect(end.p95FrameMs).toBeGreaterThan(0);}
  return result;
 }

@@ -28,6 +28,9 @@ export class AutoQuality{
   return q;
  }
 }
+// Use the real elapsed frame time, not Phaser’s smoothed delta. Cap long stalls
+// to 15 fixed 60Hz steps; pause/resume resets the timestamp.
+export function frameElapsed(now:number,last:number,step:number){return last?Math.max(0,Math.min((now-last)/1000,15*step)):step;}
 export class FrameStats{
  private samples=new Float32Array(8192);private n=0;private cursor=0;total=0;sum=0;max=0;
  reset(){this.n=this.cursor=this.total=this.sum=this.max=0;}

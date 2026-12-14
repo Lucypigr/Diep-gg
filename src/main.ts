@@ -6,7 +6,7 @@ import {SKILLS,xpNeeded} from './core/progression';
 import {Controls} from './ui/controls';
 import {Sound} from './ui/sound';
 import {ArenaRenderer,ParticlePool} from './render/arena-renderer';
-import {QUALITY,AutoQuality,FrameStats,initialQuality,nextPreference,readPreference,resolution,type QualityPreference} from './render/quality';
+import {QUALITY,AutoQuality,FrameStats,frameElapsed,initialQuality,nextPreference,readPreference,resolution,type QualityPreference} from './render/quality';
 import {RenderMetrics} from './render/gl-metrics';
 const el=<T extends HTMLElement=HTMLElement>(id:string)=>document.getElementById(id) as T;
 const params=new URLSearchParams(location.search),scenario=params.get('scenario'),seed=Number(params.get('seed')||7291);
@@ -17,7 +17,8 @@ const mobile=matchMedia('(pointer: coarse)').matches,storageKey='core-quality-v1
 let saved:string|null=null;try{saved=localStorage.getItem(storageKey);}catch{}
 let preference:QualityPreference=readPreference(saved),quality=initialQuality(preference,mobile);
 let world=newWorld(),mode='title',ctrl:Controls,scene:Arena;
-const frameStats=new FrameStats(),windowFrames=new FrameStats(),autoQuality=new AutoQuality();
+const frameStats=new FrameStats(),windowFrames=new FrameStats(),liveFrames=new FrameStats(),autoQuality=new AutoQuality();
+let live={fps:0,average:0,p95:0};
 let viewportWidth=window.innerWidth,viewportHeight=window.innerHeight,bufferWidth=viewportWidth,bufferHeight=viewportHeight,autoTime=0,perfTime=0,perfVisible=params.has('diagnostics'),dirty=true;
 let renderMetrics:RenderMetrics;
 let cameraX=world.player.x,cameraY=world.player.y,acc=0,uiTime=0,rankTime=0,peakBullets=0,renderMs=0,lastFrame=0,simSteps=0;
@@ -26,14 +27,14 @@ const notices:{text:string,time:number}[]=[];
 const particles=new ParticlePool();
 const hud=el('hud'),overlay=el('overlay'),modal=el('modal');
 function screen(){const p=world.player;return {x:p.x-cameraX+viewportWidth/2,y:p.y-cameraY+viewportHeight/2};}
-function setMode(next:string){dirty=true;mode=next;world.paused=next!=='playing';ctrl?.clear();world.clearInput();if(next==='dead'||next==='finished')world.bullets.clear();if(ctrl)ctrl.enabled=next==='playing';hud.hidden=next==='title';overlay.hidden=next==='playing';if(next==='playing')return;
+function setMode(next:string){dirty=true;lastFrame=0;mode=next;world.paused=next!=='playing';ctrl?.clear();world.clearInput();if(next==='dead'||next==='finished')world.bullets.clear();if(ctrl)ctrl.enabled=next==='playing';hud.hidden=next==='title';overlay.hidden=next==='playing';if(next==='playing')return;
  if(next==='title')modal.innerHTML='<div class="eyebrow">SECTOR 01 // COMBAT PROTOCOL</div><h1>鋼核進化<br><span style="color:#69f2ce;font-size:.64em">CORE EVOLUTION</span></h1><div class="tag">M02.1 — 50 輛坦克競技場 · v0.2.1</div><div class="divider"></div><p>駕駛原型戰車進入失落能源區。擊碎晶體、收集能源、強化機體，與49名獨立機兵競逐生存。最後一人勝出，25分鐘後按積分排名。</p><div class="chips"><span>4800 × 4800 戰區</span><span>50 人淘汰競技</span><span>6 種強化模組</span></div><div class="foot"><button class="primary" id="start">進入戰場　›</button></div>';
  else if(next==='skills'){renderSkills();}
  else if(next==='pause')modal.innerHTML='<div class="eyebrow">SYSTEM HOLD</div><h2>戰鬥暫停</h2><p>模擬已停止，輸入已清除。</p><div class="foot"><button class="primary" id="resume">繼續戰鬥</button><button id="restart">重新開始</button></div>';
  else if(next==='dead'||next==='finished'){const p=world.player,winner=world.tanksById.get(world.result?.winner??-1),won=winner===p;const rank=p.deathRank??world.tanks.filter(t=>t.alive).sort((a,b)=>b.score-a.score||b.kills-a.kills||b.hp/b.stats.maxHp-a.hp/a.stats.maxHp||a.id-b.id).indexOf(p)+1;modal.innerHTML='<div class="eyebrow">'+(won?'MISSION COMPLETE':'SIGNAL LOST')+'</div><h2>'+(next==='dead'?'原型戰車已摧毀':won?'競技場勝利':'戰局結束')+'</h2><p>最終排名 #'+rank+'　｜　Lv.'+p.progress.level+'　｜　競技積分 '+p.score+'　｜　擊殺 '+p.kills+'　｜　生存 '+Math.floor(world.time)+' 秒</p><p>'+(next==='dead'?'擊殺者：'+(world.tanksById.get(p.lastDamageBy??-1)?.name??'未知來源'):'勝者：'+(winner?.name??'無存活者')+' · '+(world.result?.reason==='time'?'時間上限':'最後存活'))+'</p><div class="foot"><button class="primary" id="restart">重新部署</button></div>'; }
  for(const id of ['start','restart']){const b=el<HTMLButtonElement>(id);if(b)b.onclick=restart;}const resume=el<HTMLButtonElement>('resume');if(resume)resume.onclick=()=>setMode('playing');
 }
-function restart(){world=newWorld();cameraX=world.player.x;cameraY=world.player.y;acc=0;particles.clear();peakBullets=0;renderMs=0;lastFrame=0;simSteps=0;rankTime=uiTime=autoTime=perfTime=0;frameStats.reset();windowFrames.reset();autoQuality.reset();renderMetrics?.reset();notices.length=0;scene?.visual.reset();sound.init();if(ctrl){ctrl.auto=false;textValue('auto','自動射擊：關');}setMode('playing');refreshHUD();refreshRanking();}
+function restart(){world=newWorld();cameraX=world.player.x;cameraY=world.player.y;acc=0;particles.clear();peakBullets=0;renderMs=0;lastFrame=0;simSteps=0;rankTime=uiTime=autoTime=perfTime=0;frameStats.reset();windowFrames.reset();liveFrames.reset();live={fps:0,average:0,p95:0};autoQuality.reset();renderMetrics?.reset();notices.length=0;scene?.visual.reset();sound.init();if(ctrl){ctrl.auto=false;textValue('auto','自動射擊：關');}setMode('playing');refreshHUD();refreshRanking();}
 function renderSkills(){const p=world.player.progress;modal.innerHTML='<div class="eyebrow">UPGRADE TERMINAL</div><h2>機體強化 <span class="tag">剩餘 '+p.points+' 點</span></h2><div class="cards">'+SKILLS.map(s=>'<button data-skill="'+s.id+'" '+(p.skills.has(s.id)||!p.points?'disabled':'')+' class="'+(p.skills.has(s.id)?'owned':'')+'">'+s.name+' · '+(p.skills.has(s.id)?'已啟用':'1 PT')+'<small>'+s.desc+'</small></button>').join('')+'</div><div class="foot"><button class="primary" id="resume">返回戰場</button></div>';modal.querySelectorAll<HTMLButtonElement>('[data-skill]').forEach(b=>b.onclick=()=>{world.purchase(world.player,b.dataset.skill!);renderSkills();refreshHUD();});el('resume').onclick=()=>setMode('playing');}
 let radarBase:HTMLCanvasElement|undefined;
 function drawRadarBase(){const c=document.createElement('canvas');c.width=c.height=140;const g=c.getContext('2d')!;const r=140/world.size;for(const z of ZONES){const m=z.edge*140;g.fillStyle='#'+z.color.toString(16).padStart(6,'0');g.fillRect(m,m,140-2*m,140-2*m);g.strokeStyle='#69838d';g.strokeRect(m+.5,m+.5,139-2*m,139-2*m);}g.fillStyle='#12232d';for(const o of OBSTACLES){g.beginPath();g.arc(o.x*r,o.y*r,o.r*r,0,Math.PI*2);g.fill();}return c;}
@@ -48,7 +49,7 @@ let lastRankHTML='';
 function refreshRanking(){const ranking=world.rankings(),p=world.player,rank=ranking.findIndex(t=>t===p)+1;textValue('rank','#'+rank);const html=ranking.slice(0,10).map((t,i)=>'<li class="'+(t===p?'self ':'')+(!t.alive?'out':'')+'"><span>'+String(i+1).padStart(2,'0')+' '+t.name+(!t.alive?' †':'')+'</span><b>Lv.'+t.progress.level+' · '+t.score+'</b></li>').join('')+(rank>10?'<li class="self"><span>#'+rank+' '+p.name+'</span><b>Lv.'+p.progress.level+' · '+p.score+'</b></li>':'');if(html!==lastRankHTML){lastRankHTML=html;el('ranking').innerHTML=html;}}
 function toggleRanking(){el('ranking').hidden=rankingCollapsed;textValue('rankToggle',rankingCollapsed?'展開排名':'收合排名');el('rankToggle').setAttribute('aria-expanded',String(!rankingCollapsed));}
 function showQuality(){textValue('quality','FX '+(preference==='auto'?'自動·':'')+QUALITY[quality].label);el('quality').setAttribute('title','切換自動／高／標準／效能畫質');}
-function showDiagnostics(){el('perfPanel').hidden=!perfVisible;el('diagnosticsToggle').setAttribute('aria-pressed',String(perfVisible));if(perfVisible)textValue('perfPanel',frameStats.fps.toFixed(1)+' FPS | '+frameStats.average.toFixed(1)+' ms | P95 '+frameStats.p95().toFixed(1)+' ms\n'+QUALITY[quality].label+' '+bufferWidth+'×'+bufferHeight+' | '+world.aliveCount+' 戰車 / '+world.bullets.count+' 彈');}
+function showDiagnostics(){el('perfPanel').hidden=!perfVisible;el('diagnosticsToggle').setAttribute('aria-pressed',String(perfVisible));if(perfVisible)textValue('perfPanel','近1秒 '+live.fps.toFixed(1)+' FPS | '+live.average.toFixed(1)+' ms | P95 '+live.p95.toFixed(1)+' ms\n'+QUALITY[quality].label+' '+bufferWidth+'×'+bufferHeight+' | '+world.aliveCount+' 戰車 / '+world.bullets.count+' 彈');}
 class Arena extends Phaser.Scene{
  visual!:ArenaRenderer;
  private resizeDirty=true;
@@ -78,12 +79,12 @@ class Arena extends Phaser.Scene{
   window.addEventListener('keydown',e=>{if(e.repeat)return;if(e.code==='Escape'&&['playing','pause','skills'].includes(mode)){e.preventDefault();setMode(mode==='playing'?'pause':'playing');}if(e.code==='Tab'&&['playing','skills'].includes(mode)){e.preventDefault();setMode(mode==='playing'?'skills':'playing');}});
   document.addEventListener('visibilitychange',()=>{if(document.hidden&&mode==='playing')setMode('pause');});
  }
- update(_t:number,delta:number){
-  this.resizeViewport();const w=viewportWidth,h=viewportHeight,p=world.player,dt=Math.min(delta/1000,.1),now=performance.now();
+ update(_t:number,_delta:number){
+  this.resizeViewport();const w=viewportWidth,h=viewportHeight,p=world.player,now=performance.now(),dt=frameElapsed(now,lastFrame,CONFIG.step);
   if(mode==='playing'){
    const s=screen();world.player.command=dense&&world.time<10?{mx:0,my:0,aim:p.aim,fire:true}:ctrl.command(s.x,s.y,p.aim);
    acc+=dt;let steps=0;
-   while(acc>=CONFIG.step&&steps++<6){
+   while(acc>=CONFIG.step&&steps++<15){
     world.step();simSteps++;acc-=CONFIG.step;
     for(const e of world.events){
      if(e.player){sound.play(e.type);if(e.type==='hit'&&QUALITY[quality].shake)this.cameras.main.shake(45,.001);}
@@ -97,16 +98,16 @@ class Arena extends Phaser.Scene{
     if(world.result){refreshHUD();refreshRanking();setMode('finished');break;}
    }
    cameraX+=(p.x-cameraX)*Math.min(1,dt*9);cameraY+=(p.y-cameraY)*Math.min(1,dt*9);
-   if(lastFrame){const ms=now-lastFrame;frameStats.add(ms);windowFrames.add(ms);autoTime+=ms/1000;perfTime+=ms/1000;}
+   if(lastFrame){const ms=now-lastFrame;frameStats.add(ms);windowFrames.add(ms);liveFrames.add(ms);autoTime+=ms/1000;perfTime+=ms/1000;}
    lastFrame=now;peakBullets=Math.max(peakBullets,world.bullets.count);
    if(autoTime>=5){if(preference==='auto'){const next=autoQuality.sample(quality,windowFrames.fps,windowFrames.p95());if(next!==quality){quality=next;this.resizeViewport(true);showQuality();}}autoTime=0;windowFrames.reset();}
    uiTime+=dt;if(uiTime>.20){uiTime=0;refreshHUD();}rankTime+=dt;if(rankTime>.65){rankTime=0;refreshRanking();}
-   if(perfTime>=1){perfTime=0;if(perfVisible)showDiagnostics();}
+   if(perfTime>=1){perfTime=0;live={fps:liveFrames.fps,average:liveFrames.average,p95:liveFrames.p95()};liveFrames.reset();if(perfVisible)showDiagnostics();}
    particles.step(dt,QUALITY[quality].particles);dirty=true;
   }else lastFrame=0;
   if(dirty){const start=performance.now();this.visual.draw(world,cameraX,cameraY,viewportWidth,viewportHeight,quality,particles);dirty=false;if(mode==='playing')renderMs+=performance.now()-start;}
  }
 }
-const game=new Phaser.Game({type:Phaser.AUTO,parent:'game',backgroundColor:'#09171e',scale:{mode:Phaser.Scale.NONE,width:window.innerWidth,height:window.innerHeight,resizeInterval:100},render:{antialias:true,powerPreference:'high-performance',roundPixels:false},fps:{target:60},scene:[Arena]});
+const game=new Phaser.Game({type:Phaser.AUTO,parent:'game',backgroundColor:'#09171e',scale:{mode:Phaser.Scale.NONE,width:window.innerWidth,height:window.innerHeight,resizeInterval:100},render:{antialias:true,antialiasGL:false,powerPreference:'high-performance',roundPixels:false},fps:{target:60},scene:[Arena]});
 // Read-only diagnostic snapshot for deterministic browser testing and profiling.
-Object.defineProperty(window,'coreDiagnostics',{value:()=>({mode,version:'0.2.1',renderer:game.renderer.type,player:{x:world.player.x,y:world.player.y,hp:world.player.hp,level:world.player.progress.level,points:world.player.progress.points,skills:[...world.player.progress.skills],aim:world.player.aim},rocks:world.rocks.length,loot:world.loot.length,visibleRocks:world.rocks.filter(r=>Math.hypot(r.x-world.player.x,r.y-world.player.y)<800).map(r=>({x:r.x,y:r.y,hp:r.hp})),pickups:world.loot.map(l=>({x:l.x,y:l.y})),bullets:world.bullets.count,peakBullets,tanks:world.tanks.length,alive:world.tanks.filter(t=>t.alive).length,fps:frameStats.fps,frameMs:frameStats.average,p95FrameMs:frameStats.p95(),maxFrameMs:frameStats.max,aiMs:world.aiMs,simulationMs:world.simMs,renderCpuMs:renderMs,renderSubmissionMs:renderMetrics?.submissionMs??0,renderFrames:renderMetrics?.renderFrames??0,drawCalls:renderMetrics?.hasDrawCalls?renderMetrics.drawCalls:null,simSteps,frames:frameStats.total,quality,qualityPreference:preference,buffer:{width:bufferWidth,height:bufferHeight},visual:scene?.visual.metrics(),particles:{active:particles.items.length,allocated:particles.allocated},aliveCount:world.aliveCount,rank:world.rankings().findIndex(t=>t===world.player)+1,score:world.player.score,result:world.result,stats:world.snapshot(),time:world.time,viewport:scene?{width:viewportWidth,height:viewportHeight}:null,screen:scene?screen():null})});
+Object.defineProperty(window,'coreDiagnostics',{value:()=>({mode,version:'0.2.1',renderer:game.renderer.type,player:{x:world.player.x,y:world.player.y,hp:world.player.hp,level:world.player.progress.level,points:world.player.progress.points,skills:[...world.player.progress.skills],aim:world.player.aim},rocks:world.rocks.length,loot:world.loot.length,visibleRocks:world.rocks.filter(r=>Math.hypot(r.x-world.player.x,r.y-world.player.y)<800).map(r=>({x:r.x,y:r.y,hp:r.hp})),pickups:world.loot.map(l=>({x:l.x,y:l.y})),bullets:world.bullets.count,peakBullets,tanks:world.tanks.length,alive:world.tanks.filter(t=>t.alive).length,fps:frameStats.fps,frameMs:frameStats.average,p95FrameMs:frameStats.p95(),maxFrameMs:frameStats.max,aiMs:world.aiMs,simulationMs:world.simMs,renderCpuMs:renderMs,renderSubmissionMs:renderMetrics?.submissionMs??0,renderFrames:renderMetrics?.renderFrames??0,drawCalls:renderMetrics?.hasDrawCalls?renderMetrics.drawCalls:null,simSteps,frames:frameStats.total,quality,qualityPreference:preference,live,buffer:{width:bufferWidth,height:bufferHeight},visual:scene?.visual.metrics(),particles:{active:particles.items.length,allocated:particles.allocated},aliveCount:world.aliveCount,rank:world.rankings().findIndex(t=>t===world.player)+1,score:world.player.score,result:world.result,stats:world.snapshot(),time:world.time,viewport:scene?{width:viewportWidth,height:viewportHeight}:null,screen:scene?screen():null})});
