@@ -23,6 +23,8 @@ v0.3.0 已於 2026-12-15（台灣）正式部署：[發布驗證](https://github
 
 v0.4.0 已於 2026-12-15（台灣）發布：[main Actions](https://github.com/Lucypigr/Diep-gg/actions/runs/49363618243)；兩輪 122 Vitest +17 Playwright 全數通過。正式入口50人、v0.4.0、線上圖鑑與部署能力實際驗證通過。全部25形態均可於隔離測試場操作，五種子完整競技與逐職業統計見 CHANGELOG；正常高畫質同 runner 16.0→16.1、18.0→17.9 FPS，效能畫質 25.97／28.60 FPS（10秒），未測iPhone真機。重裝職業存活偏強，後續需平衡。
 
+v0.5.0 已於 2026-12-15（台灣）正式發布：[main Actions](https://github.com/Lucypigr/Diep-gg/actions/runs/49375251862)；兩輪179 Vitest＋20 Playwright 全數通過，正式入口 v0.5.0 及50人戰局、四系技能樹已實際驗證。正常高畫質同 runner 14.70→15.98、18.05→18.03 FPS；效能畫質10秒23.38／28.05 FPS，非iPhone真機。五種子、六構築、手機與壓力報表以及已知平衡限制見 CHANGELOG。
+
 ## 開發
 Node.js 22 LTS，`npm ci`、`npm run dev`；網址含 /Diep-gg/。
 `npm run check`、`npm test`、`npm run build`、`npx playwright install chromium`、`npm run e2e`。
