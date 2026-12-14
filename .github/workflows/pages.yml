@@ -15,6 +15,8 @@ jobs:
     runs-on: ubuntu-24.04
     steps:
       - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
       - uses: actions/setup-node@v4
         with:
           node-version: '22'
@@ -24,11 +26,18 @@ jobs:
       - run: npm test -- --reporter=verbose
       - run: npm run build
       - run: npx playwright install --with-deps chromium
+      - name: Build exact published M02 baseline for matched rendering benchmark
+        run: |
+          git worktree add --detach "$RUNNER_TEMP/core-baseline" 46b0e083670788fa242af56a8d018920f5f2ee03
+          npm --prefix "$RUNNER_TEMP/core-baseline" ci
+          npm --prefix "$RUNNER_TEMP/core-baseline" run build
       - run: npm run e2e
+        env:
+          M021_BASELINE_DIR: ${{ runner.temp }}/core-baseline
       - uses: actions/upload-artifact@v4
         if: always()
         with:
-          name: m02-validation
+          name: m021-validation
           path: test-results/
       - uses: actions/configure-pages@v5
         if: github.ref == 'refs/heads/main'

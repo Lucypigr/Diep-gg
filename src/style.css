@@ -12,3 +12,9 @@
 /* Keep the Phaser parent pinned to the dynamic viewport during rotation. */
 #game{position:fixed;inset:0}#game canvas{display:block}
 @media(max-width:600px) and (orientation:portrait){#guide{top:235px;max-width:90%}}
+
+/* Diagnostics overlay is opt-in, non-interactive, and stays clear of controls. */
+#perfPanel{position:absolute;left:14px;top:220px;margin:0;padding:6px 8px;background:#08171de8;border:1px solid #34555b;color:#b5f9d9;font:11px/1.5 ui-monospace,monospace;white-space:pre;pointer-events:none;z-index:2}
+#diagnosticsToggle[aria-pressed=true]{color:#69f2ce;border-color:#69f2ce}
+@media(max-width:600px){#perfPanel{top:275px;left:8px;font-size:10px}.actions{gap:3px}.actions button{padding:5px 4px}.brand{padding-left:5px;letter-spacing:.06em}}
+@media(max-height:540px){#perfPanel{top:183px;left:14px;font-size:10px}}

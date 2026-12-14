@@ -1,5 +1,5 @@
 # 鋼核進化 CORE EVOLUTION
-v0.2.0 · M02 50 輛坦克競技場
+v0.2.1 · M02.1 渲染效能與手機流暢度最佳化
 
 原創 2D 俯視角科幻競技坦克遊戲。單人本機模擬，49 名獨立 AI、4800×4800 四區戰場、440 個能源資源，擊碎資源後必須拾取能量才會升級。等級上限 40，六種一次性強化。
 
@@ -9,6 +9,8 @@ v0.2.0 · M02 50 輛坦克競技場
 - 預設 50 輛坦克，單局淘汰、25 分鐘上限；每拾取 100 XP 得 1 分、擊殺得 20 分，時間到只比較存活者。
 - 手機排行榜預設收合，雷達僅顯示 750 單位範圍敵人。
 - 固定種子：入口加上 `?seed=7291`（預設），舊 `?stress` URL 仍可使用，與正式規則相同。
+- 畫質：在戰場右上角按 FX 依序切換自動、高、標準、效能；自動有 15/30 秒持續判定及冷卻，畫質偏好儲存於 LocalStorage。效能模式縮小實際繪圖緩衝區（長寬 70%），CSS 與世界視野不變。
+- 手機實測：按 FPS 或以 `?diagnostics=1` 進入，顯示 FPS、平均與 P95 影格時間、畫質及繪圖緩衝區、存活與彈量。
 - 開發診斷：`window.coreDiagnostics()`（唯讀；FPS、影格時間、AI / 模擬 / CPU 渲染建構耗時、坦克 / 投射物 / 資源 / 碎片數）。
 
 ## 開發
@@ -17,7 +19,9 @@ Node.js 22 LTS，`npm ci`、`npm run dev`；網址含 /Diep-gg/。
 Phaser 3.90.0、TypeScript 5.9.3、Vite 6.4.6、Vitest 5.1.2、Playwright 1.56.1，依賴鎖定於 package-lock.json。
 無後端。GitHub Pages 已啟用 Actions source，透過 Actions 上傳 dist。v0.2.0 已於 2026-12-15（台灣）正式部署；[驗證與部署紀錄](https://github.com/Lucypigr/Diep-gg/actions/runs/49332485470)。52 項 Vitest、6 項 Playwright 全數通過。60 秒軟體 WebGL 平均 16.62 FPS，未達 60 FPS；不代表 iPhone 真機效能。
 
-測試情境：`?scenario=training` 固定三個入門晶片、無 AI 干擾；`?scenario=duel` 低血量近距離敵人，用於驗證死亡結算。預設入口不啟用這些情境。
+M02.1 預生成原創圖集、重用 Sprite 及文字、TileSprite 格線，保持 M02 戰鬥／AI／60Hz 規則不變。繪圖 CPU 與 Phaser 提交 CPU 分開量測，實際 GPU raster 時間未取得。
+
+測試情境：`?scenario=training` 固定三個入門晶片、無 AI 干擾；`?scenario=duel` 低血量近距離敵人，用於驗證死亡結算。`?scenario=render-stress` 為隔離開發情境，50 輛以原射速/射程朝外射擊 10 模擬秒後回到原 AI，用於重現 100+ 投射物，不影響正式入口。預設入口不啟用這些情境。
 
 
 M02 發布流程：validation/** 不部署；通過才推進 main，main 重新驗證後部署。由截圖查到直向畫布問題，修正後取消前一個發布工作，最終 main 完整 CI 通過再部署。
