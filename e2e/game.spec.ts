@@ -49,7 +49,7 @@ test('M02 public entry, scoreboard, radar and repeated restarts',async({page})=>
 test('M02 continuous 60-second real browser performance',async({page})=>{
  test.setTimeout(110000);await installProbe(page,'high');await benchmark(page,'?seed=7291','m05-high-60sec',60);
 });
-test('M04 matched v0.3.0 baseline on same runner',async({page})=>{
+test('M05 matched v0.4.0 baseline on same runner',async({page})=>{
  test.skip(!process.env.M021_BASELINE_DIR,'Locked baseline build supplied by CI');
  test.setTimeout(110000);await installProbe(page,'high');await benchmark(page,'http://127.0.0.1:4174/Diep-gg/?seed=7291','m04-baseline-60sec',60);
 });

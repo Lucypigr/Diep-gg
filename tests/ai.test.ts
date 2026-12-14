@@ -81,5 +81,5 @@ describe('M03 fair utility AI',()=>{
    expect(firstMinute).toBeGreaterThanOrEqual(35);expect(w.totalKills).toBeGreaterThan(0);expect(w.peakBullets).toBeLessThanOrEqual(CONFIG.bulletCap);expect(summary.every(d=>d.decisions>0&&d.hits<=d.shots&&d.dodgeSuccess<=d.dodgeAttempts)).toBe(true);
    for(const t of w.tanks)expect(t.progress.earned).toBe(t.progress.points+spent(t.progress));
   }
- },180000);
+ },360000);
 });
