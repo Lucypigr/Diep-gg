@@ -78,6 +78,8 @@ export function makeAtlas(scene:Phaser.Scene){
  frame('fx-ring',80,80,g=>{strokeCircle(g,0,0,37,'white',2);strokeCircle(g,0,0,30,'white',1,.45);});
  frame('fx-field',80,80,g=>{circle(g,0,0,38,'white',.23);strokeCircle(g,0,0,37,'white',2,.60);});
  frame('fx-line',40,12,g=>{rounded(g,-20,-5,40,10,3,'white');});
+ frame('skill-turret',48,48,g=>{polygon(g,[[-19,-12],[0,-21],[19,-12],[19,12],[0,21],[-19,12]],'#526e7e','#d7f4fc');rounded(g,-2,-5,24,10,3,'#d9f8fa');circle(g,0,0,7,'#fff');});
+ frame('fx-rift',80,80,g=>{circle(g,0,0,37,'white',.12);strokeCircle(g,0,0,37,'white',2,.6);polygon(g,[[-30,-23],[-6,-9],[-14,5],[28,27],[4,5],[15,-5]],'#e4c3ff','#fff');});
  frame('summon',44,44,g=>{polygon(g,[[-17,-11],[12,-15],[20,0],[12,15],[-17,11],[-13,0]],'#899faa','#eaffff');rounded(g,0,-4,20,8,2,'#d9f8fa');circle(g,0,0,5,'#fff');});
  frame('obstacle',272,272,g=>{const r=130;circle(g,0,0,r,'#1c3038');strokeCircle(g,0,0,r-3,'#3d555a',5);strokeCircle(g,0,0,r-13,'#627d7d',2);g.strokeStyle='#627d7d';g.lineWidth=2;g.beginPath();for(let i=0;i<8;i++){const a=i*Math.PI/4;g.moveTo(Math.cos(a)*r*.72,Math.sin(a)*r*.72);g.lineTo(Math.cos(a)*r*.92,Math.sin(a)*r*.92);}g.stroke();});
  for(const j of JOBS.slice(1)){frame('job-body-'+j.id,70,68,g=>paintJobBody(g,j));frame('job-turret-'+j.id,96,62,g=>paintJobTurret(g,j));}

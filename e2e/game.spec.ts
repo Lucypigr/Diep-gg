@@ -41,17 +41,17 @@ test('death settlement and replay',async({page})=>{await start(page,'?scenario=d
 
 test('M02 public entry, scoreboard, radar and repeated restarts',async({page})=>{
  await page.setViewportSize({width:1280,height:720});await start(page);
- const d=await diag(page);expect(d.version).toBe('0.5.0');await expect(page.locator('.brand small')).toContainText('M05 · v0.5.0');expect(d.tanks).toBe(50);expect(d.alive).toBe(50);
+ const d=await diag(page);expect(d.version).toBe('0.6.0');await expect(page.locator('.brand small')).toContainText('M06 · v0.6.0');expect(d.tanks).toBe(50);expect(d.alive).toBe(50);
  await expect(page.locator('#alive')).toHaveText('50 / 50');await expect(page.locator('#ranking li')).toHaveCount(10);await page.locator('#rankToggle').click();await expect(page.locator('#ranking')).toBeHidden();await page.locator('#rankToggle').click();await expect(page.locator('#ranking')).toBeVisible();
  await page.screenshot({path:'test-results/m02-arena.png'});
  for(let i=0;i<3;i++){await page.getByRole('button',{name:'暫停'}).click();await page.getByRole('button',{name:'重新開始'}).click();const q=await diag(page);expect(q.tanks).toBe(50);expect(q.player.level).toBe(1);expect(q.score).toBe(0);}
 });
 test('M02 continuous 60-second real browser performance',async({page})=>{
- test.setTimeout(110000);await installProbe(page,'high');await benchmark(page,'?seed=7291','m05-high-60sec',60);
+ test.setTimeout(110000);await installProbe(page,'high');await benchmark(page,'?seed=7291','m06-high-60sec',60);
 });
-test('M05 matched v0.4.0 baseline on same runner',async({page})=>{
+test('M06 matched v0.5.0 baseline on same runner',async({page})=>{
  test.skip(!process.env.M021_BASELINE_DIR,'Locked baseline build supplied by CI');
- test.setTimeout(110000);await installProbe(page,'high');await benchmark(page,'http://127.0.0.1:4174/Diep-gg/?seed=7291','m04-baseline-60sec',60);
+ test.setTimeout(110000);await installProbe(page,'high');await benchmark(page,'http://127.0.0.1:4174/Diep-gg/?seed=7291','m05-baseline-60sec',60);
 });
 test('M02.1 standard and performance quality benchmarks, manual resolution',async({browser})=>{
  test.setTimeout(85000);
@@ -95,9 +95,9 @@ test('M03 live AI diagnostic combat screenshots and observed actions',async({pag
  fs.mkdirSync('test-results',{recursive:true});fs.writeFileSync('test-results/m03-ai-demo.json',JSON.stringify(records,null,2));console.log('M03_DEMO',JSON.stringify({actions:[...actions],hasAim,hasEscape}));
  expect(hasAim).toBe(true);expect(hasEscape).toBe(true);expect(actions.size).toBeGreaterThanOrEqual(2);
 });
-test('M05 fixed dense load matched with exact M04',async({browser})=>{
+test('M06 fixed dense load matched with exact M05',async({browser})=>{
  test.skip(!process.env.M021_BASELINE_DIR,'Published baseline supplied by CI');test.setTimeout(90000);
- for(const [port,label] of [[4174,'m04-fixed-dense'],[4173,'m05-fixed-dense']] as const){
+ for(const [port,label] of [[4174,'m05-fixed-dense'],[4173,'m06-fixed-dense']] as const){
   const context=await browser.newContext(),page=await context.newPage();await installProbe(page,'high');
   await benchmark(page,'http://127.0.0.1:'+port+'/Diep-gg/?scenario=render-stress&seed=7291',label,8);await context.close();
  }
@@ -144,4 +144,39 @@ test('M05 six legal builds in live isolated skill lab, captures actual firing',a
 });
 test('M05 dense mixed class and skill battle performance',async({page})=>{
  test.setTimeout(60000);await installProbe(page,'high');await benchmark(page,'?scenario=skill-stress&seed=7291','m05-skill-stress',12);expect((await diag(page)).tanks).toBe(50);await page.screenshot({path:'test-results/m05-skill-stress.png'});
+});
+test('M06 mobile nine tabs, 96 + 16 nodes; fusion prerequisites and ability switch',async({browser})=>{
+ test.setTimeout(100000);
+ for(const [width,height] of [[390,844],[844,390]]){
+  const context=await browser.newContext({viewport:{width,height},isMobile:true,hasTouch:true,deviceScaleFactor:2}),page=await context.newPage();
+  await page.goto('?scenario=skill-lab');await page.getByRole('button',{name:'進入戰場'}).tap();await page.locator('[data-job=prototype]').tap();await page.locator('#confirmJob').tap();
+  await page.getByRole('button',{name:'技能配點'}).tap();await expect(page.locator('[data-family]')).toHaveCount(9);
+  for(const f of ['ballistic','explosive','precision','defense','mobility','mechanical','elemental','anomaly']){await page.locator('[data-family='+f+']').tap();await expect(page.locator('[data-skill]')).toHaveCount(12);}
+  await page.locator('[data-family=fusion]').tap();await expect(page.locator('[data-skill]')).toHaveCount(16);await page.locator('[data-skill=ghostHunt]').tap();await expect(page.locator('#confirmSkill')).toBeDisabled();await expect(page.locator('#skillDetails')).toContainText('/6');
+  await page.screenshot({path:'test-results/m06-fusion-'+width+'.png'});
+  await page.locator('[data-family=mobility]').tap();await page.locator('[data-skill=light]').tap();await page.locator('#confirmSkill').tap();await page.locator('[data-skill=thrusters]').tap();await page.locator('#confirmSkill').tap();await page.locator('[data-skill=dashSkill]').tap();await page.locator('#confirmSkill').tap();
+  await page.locator('[data-family=anomaly]').tap();for(const id of ['pull','warp','teleport']){await page.locator('[data-skill='+id+']').tap();await page.locator('#confirmSkill').tap();}
+  const detail=await page.locator('#skillDetails').boundingBox(),confirm=await page.locator('#confirmSkill').boundingBox();expect(detail!.y+detail!.height).toBeLessThanOrEqual(confirm!.y+1);
+  await page.screenshot({path:'test-results/m06-tree-'+width+'.png'});await page.locator('#resume').tap();await expect(page.locator('#cycleAbility')).toBeVisible();
+  await expect(page.locator('#ability')).toHaveAttribute('data-active','dashSkill');await page.locator('#cycleAbility').tap();await expect(page.locator('#ability')).toHaveAttribute('data-active','teleport');await page.locator('#ability').tap();await expect.poll(async()=>(await diag(page)).player.advanced.teleport??0).toBeGreaterThan(0);
+  await context.close();
+ }
+});
+test('M06 six new builds use actual combat, capture skills and fusion effects',async({page})=>{
+ test.setTimeout(200000);await page.setViewportSize({width:1280,height:720});await page.goto('?scenario=skill-lab');await page.getByRole('button',{name:'進入戰場'}).click();await page.locator('[data-job=prototype]').click();await page.locator('#confirmJob').click();
+ for(const id of ['infinite','swarm','counterFort','nuclear','assassin','blackhole']){
+  await page.getByRole('button',{name:'技能配點'}).click();await page.locator('[data-build='+id+']').click();await expect.poll(async()=>(await diag(page)).mode).toBe('playing');let d=await diag(page);expect(d.player.points+d.player.spent).toBe(39);await page.mouse.move(d.screen.x+200,d.screen.y);
+  if(id==='blackhole'){for(let i=0;i<4&&(await page.locator('#ability').getAttribute('data-active'))!=='singularity';i++)await page.keyboard.press('KeyQ');await expect(page.locator('#ability')).toHaveAttribute('data-active','singularity');await page.mouse.move(d.screen.x+200,d.screen.y);}
+  if(['swarm','nuclear','assassin','blackhole'].includes(id))await page.keyboard.press('Space');
+  if(id==='swarm'){await expect.poll(async()=>(await diag(page)).combat.peakSummons,{timeout:10000}).toBeGreaterThanOrEqual(2);await expect.poll(async()=>(await diag(page)).player.advanced.thunderSwarm??0,{timeout:20000}).toBeGreaterThan(0);await page.screenshot({path:'test-results/m06-thunder-swarm.png'});}
+  if(id==='counterFort'){await expect.poll(async()=>(await diag(page)).player.advanced.voidReflect??0,{timeout:16000}).toBeGreaterThan(0);await page.screenshot({path:'test-results/m06-void-reflect.png'});}
+  if(id==='blackhole'){await expect.poll(async()=>(await diag(page)).player.advanced.singularity??0).toBeGreaterThan(0);await page.screenshot({path:'test-results/m06-blackhole-field.png'});}
+
+  await page.mouse.down();await expect.poll(async()=>(await diag(page)).player.skillStats.shots,{timeout:10000}).toBeGreaterThan(0);
+  await expect.poll(async()=>(await diag(page)).player.skillStats.damage,{timeout:15000}).toBeGreaterThan(0);
+  if(id==='infinite')await expect.poll(async()=>(await diag(page)).player.advanced.spacetime??0,{timeout:10000}).toBeGreaterThan(0);if(id==='assassin')await expect.poll(async()=>(await diag(page)).player.advanced.ghostHunt??0,{timeout:10000}).toBeGreaterThan(0);
+  if(id==='nuclear')await expect.poll(async()=>(await diag(page)).player.advanced.kineticNuke??0,{timeout:10000}).toBeGreaterThan(0);
+  if(id==='blackhole'){await expect.poll(async()=>(await diag(page)).player.advanced.gravityBomb??0,{timeout:10000}).toBeGreaterThan(0);await expect.poll(async()=>(await diag(page)).player.advanced.reactions??0,{timeout:10000}).toBeGreaterThan(0);}
+  await page.screenshot({path:'test-results/m06-build-'+id+'.png'});await page.mouse.up();
+ }
 });
