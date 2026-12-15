@@ -212,4 +212,6 @@ test('M07 isolated six mutation builds, actual firing and rewind',async({page})=
 });
 test('M07 50 participant mixed mutations actual browser pressure',async({page})=>{
  test.setTimeout(90000);await installProbe(page,'high');const r=await benchmark(page,'?scenario=mutation-stress&seed=7291','m07-mutation-stress',20);const d=await diag(page);expect(d.tanks).toBe(50);expect(d.combat.peakSummons).toBeGreaterThan(0);expect(d.combat.peakFields).toBeGreaterThan(0);expect(d.peakBullets).toBeGreaterThan(0);expect(r.samples.every(s=>s.mode==='playing')).toBe(true);
+ // Separate screenshot replay, so the capture cannot contaminate timed frame samples.
+ await start(page,'?scenario=mutation-stress&seed=7291');await expect.poll(async()=>(await diag(page)).combat.peakFields,{timeout:10000}).toBeGreaterThan(0);await page.screenshot({path:'test-results/m07-mutation-stress-opening.png'});
 });
