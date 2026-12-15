@@ -29,6 +29,8 @@ v0.5.0 已於 2026-12-15（台灣）正式發布：[main Actions](https://github
 
 v0.6.0 已於 2026-12-16（台灣）正式發布：[main Actions](https://github.com/Lucypigr/Diep-gg/actions/runs/49587693269)；兩輪260 Vitest＋22 Playwright共282項全數通過；正式站 v0.6.0、50人戰局、八系與16融合介面已確認。兩輪相同 runner 正常高畫質 18.06→18.02、18.08→18.00 FPS；高密度混合 10.77／10.99 FPS，非iPhone真機。五種子與合法分配統計、實戰截圖及已知限制見 CHANGELOG。
 
+v0.7.0 已於 2026-12-16（台灣）正式發布：[main Actions](https://github.com/Lucypigr/Diep-gg/actions/runs/49602098815)；309 Vitest＋25 Playwright共334項全數通過；正式入口50/50、32變異、跨級三選一與保留39技能點已實測。五種子704次合法選擇、32種皆觸發、重複及非法0；高畫質正常戰局同runner 18.02→17.88 FPS，混合高壓9.07 FPS（軟體WebGL，非真機）。[完整截圖與報表](https://github.com/Lucypigr/Diep-gg/actions/runs/49602098815/artifacts/16910142514)，詳細數據及限制見 CHANGELOG。
+
 ## 開發
 Node.js 22 LTS，`npm ci`、`npm run dev`；網址含 /Diep-gg/。
 `npm run check`、`npm test`、`npm run build`、`npx playwright install chromium`、`npm run e2e`。
