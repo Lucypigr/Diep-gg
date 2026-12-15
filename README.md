@@ -1,7 +1,7 @@
 # 鋼核進化 CORE EVOLUTION
 v0.8.0 · M08 AI自主構築與流派反制
 
-M08 [驗證分支 CI](https://github.com/Lucypigr/Diep-gg/actions/runs/49614593461)：357 Vitest＋28 Playwright（385 項）皆通過；正式部署待確認。
+M08 v0.8.0 已正式發布（2026-12-16 台灣）；[main 驗證及部署](https://github.com/Lucypigr/Diep-gg/actions/runs/49617566844)，兩輪各 357 Vitest＋28 Playwright（385 項）均通過，正式入口 50/50 和 AI 觀摩已驗證。iPhone 真機效能待測。
 
 原創 2D 俯視角科幻競技坦克遊戲。單人本機模擬，49 名獨立 AI、4800×4800 四區戰場、440 個能源資源，擊碎資源後必須拾取能量才會升級。等級上限 40，96 個基礎技能及 16 個融合天賦，39 點可跨系配置。
 
