@@ -5,6 +5,7 @@ import {job} from './jobs';
 import {SKILLS,SKILL_MAP,spent} from './skills';
 import {shieldCapacity,spreadFactor} from './skill-combat';
 import {visibleTo} from './combat';
+import {advancedReady,type ActiveSkill} from './advanced-skills';
 import type {Bullet} from './spatial';
 
 export const DIFFICULTIES=['novice','normal','skilled','expert','legend'] as const;
@@ -73,6 +74,7 @@ export function observe(t:Tank,w:World):Observation{
   const v:Seen={id:e.id,x:e.x,y:e.y,r:e.r,hp:e.hp/e.stats.maxHp,vx:e.vx,vy:e.vy,aim:e.aim,level:e.progress.level,at,shotAt:shot?at:prior?.shotAt??-100,recentFight:!!prior&&(prior.hp>e.hp/e.stats.maxHp||at-prior.shotAt<1.5)};
   brain.seen.set(e.id,v);return v;
  });
+ for(const d of w.combat.summonIndex.query(t.x,t.y,sense))if(d.type==='decoy'&&d.hp>0&&d.owner!==t.id&&dist2(d,t)<sense**2&&lineClear(t,d)&&enemies.length<8)enemies.push({id:d.id,x:d.x,y:d.y,r:d.r,hp:d.hp/d.maxHp,vx:0,vy:0,aim:d.aim,level:1,at,shotAt:-100,recentFight:false});
  for(const [id,v] of brain.seen)if(at-v.at>MEMORY_SECONDS)brain.seen.delete(id);
  // Only copied values are passed to tactics; subsequent hidden motion cannot mutate them.
  const rocks=closest(t,w.nearRocks(t.x,t.y,RESOURCE_RANGE),RESOURCE_RANGE,10,r=>r.hp>0&&lineClear(t,r,5)).map(r=>({id:r.id,x:r.x,y:r.y,r:r.r,hp:r.hp,type:r.type}));
@@ -178,7 +180,11 @@ function tactical(t:Tank,w:World,o:Observation):Decision{
  const canUse=t.native.cooldown<=0||j.ability==='dash'&&t.native.charges>0;
  const ability=canUse&&(j.ability==='deploy'&&(inCombat||action==='harvest')||j.ability==='shield'&&hp<.80&&t.native.shield<shieldCapacity(t)*.6&&!!threat||j.ability==='dash'&&((inCombat&&d<300&&d>65)||inDanger)||j.ability==='gravity'&&!!threat&&d<310&&inCombat||j.ability==='phase'&&(inDanger||inCombat&&hp<.65&&d<240));
  if(ability&&(j.ability==='dash'||j.ability==='phase')&&inDanger)aim=Math.atan2(move.y,move.x);
- return {command:{mx:move.x,my:move.y,aim,fire,ability},action,targetId:target?.id??null,aimPoint,escape,evade};
+ let skillAbility:ActiveSkill|undefined;const ready=(id:ActiveSkill)=>advancedReady(t,id,w.time);
+ if(inDanger&&ready('teleport'))skillAbility='teleport';else if((inDanger||inCombat&&d>75&&d<270)&&ready('dashSkill'))skillAbility='dashSkill';
+ else if(inCombat&&d<360&&ready('singularity'))skillAbility='singularity';else if(inCombat&&d<320&&ready('gravityTrap'))skillAbility='gravityTrap';else if((inCombat||action==='harvest')&&ready('turret'))skillAbility='turret';else if(inCombat&&ready('command'))skillAbility='command';else if(inCombat&&d<160&&ready('suicideLegion'))skillAbility='suicideLegion';
+ if(skillAbility&&inDanger&&(skillAbility==='dashSkill'||skillAbility==='teleport'))aim=Math.atan2(move.y,move.x);
+ return {command:{mx:move.x,my:move.y,aim,fire,ability:ability&&!skillAbility,skillAbility},action,targetId:target?.id??null,aimPoint,escape,evade};
 }
 // Synchronous evaluation for isolated fixtures and player-controller simulations.
 // Normal AI uses tickAI below, including the reaction-delay queue.
@@ -193,12 +199,17 @@ export function tickAI(t:Tank,w:World,dt:number):boolean{
  return false;
 }
 const PRIORITY:Record<Personality,string[]>={predator:['velocity','caliber','reload','light','armor','pierce'],farmer:['reload','caliber','light','pierce','armor','velocity'],opportunist:['light','caliber','velocity','reload','armor','pierce'],tactician:['velocity','light','armor','reload','caliber','pierce'],berserker:['caliber','reload','armor','pierce','velocity','light'],survivor:['armor','light','velocity','reload','caliber','pierce'],territorial:['armor','reload','pierce','caliber','velocity','light'],builder:['reload','velocity','caliber','pierce','armor','light']};
-const FAMILY_PREF:Record<Personality,string[]>={predator:['precision','ballistic','defense'],farmer:['ballistic','explosive','defense'],opportunist:['precision','explosive','ballistic'],tactician:['precision','defense','explosive'],berserker:['explosive','ballistic','precision'],survivor:['defense','ballistic','precision'],territorial:['defense','explosive','ballistic'],builder:['ballistic','precision','explosive','defense']};
+const FAMILY_PREF:Record<Personality,string[]>={predator:['precision','mobility','ballistic'],farmer:['mechanical','ballistic','elemental'],opportunist:['anomaly','precision','explosive'],tactician:['anomaly','elemental','precision'],berserker:['mobility','explosive','ballistic'],survivor:['defense','mobility','mechanical'],territorial:['mechanical','defense','explosive'],builder:['elemental','mechanical','anomaly']};
 export function nextSkill(t:Tank){
- const p=t.progress;if(!p.points)return;const j=job(t.job),native=j.family==='guardian'?'defense':j.family==='artillery'?'explosive':j.family==='sniper'?'precision':j.family==='assault'?'ballistic':undefined;
- const prefer=FAMILY_PREF[t.brain.personality],counts:Record<string,number[]>={};for(const id of p.skills){const s=SKILL_MAP.get(id)!;const a=counts[s.family]??=[0,0,0,0];a[0]++;a[s.tier]++;}const owned=(f:string)=>counts[f]?.[0]??0;const budget=Math.min(p.points,39-spent(p));const unlocked=(s:typeof SKILLS[number])=>!p.skills.has(s.id)&&(s.tier===1||(counts[s.family]?.[s.tier-1]??0)>=2);
- const rank=(s:typeof SKILLS[number])=>{const k=prefer.indexOf(s.family),prior=PRIORITY[t.brain.personality].indexOf(s.id);let value=(s.family===native?1.6:0)+(k>=0?2.2-k*.5:0)+Math.min(owned(s.family),8)*.18+s.tier*.35+(s.index===12?2.5:0)+(prior>=0?(6-prior)*.14:0);
+ const p=t.progress;if(!p.points)return;const j=job(t.job),native:Record<string,string>={guardian:'defense',artillery:'explosive',sniper:'precision',assault:'ballistic',striker:'mobility',commander:'mechanical',energy:'elemental',anomaly:'anomaly'};
+ const prefer=FAMILY_PREF[t.brain.personality],counts:Record<string,number[]>={};for(const id of p.skills){const s=SKILL_MAP.get(id)!;const a=counts[s.family]??=[0,0,0,0,0];a[0]++;a[s.tier]++;a[4]+=s.cost;}
+ const owned=(f:string)=>counts[f]?.[0]??0,points=(f:string)=>counts[f]?.[4]??0,budget=Math.min(p.points,39-spent(p));
+ const unlocked=(s:typeof SKILLS[number])=>!p.skills.has(s.id)&&(s.fusion?s.fusion.every(id=>p.skills.has(id)&&points(SKILL_MAP.get(id)!.family)>=6):s.tier===1||(counts[s.family]?.[s.tier-1]??0)>=2);
+ // Stable, personality-dependent secondary investment; actual fusion prerequisites steer unlocks.
+ const pairs=SKILLS.filter(s=>s.fusion&&s.fusion.every(id=>{const f=SKILL_MAP.get(id)!.family;return prefer.includes(f)||native[j.family]===f;}));const goal=pairs.length?pairs[t.id%pairs.length]:undefined;
+ const rank=(s:typeof SKILLS[number])=>{if(s.fusion)return 10;const k=prefer.indexOf(s.family),prior=PRIORITY[t.brain.personality].indexOf(s.id);let value=(s.family===native[j.family]?1.4:0)+(k>=0?2.3-k*.35:0)+Math.min(owned(s.family),6)*.12+s.tier*.25+(s.index===12?1.15:0)+(prior>=0?(6-prior)*.10:0);
+ if(goal&&!p.skills.has(goal.id)){const required=goal.fusion!.find(id=>SKILL_MAP.get(id)!.family===s.family);if(required){if(points(s.family)<6)value+=2.5;if(required===s.id)value+=4;else if(!p.skills.has(required)&&s.tier<SKILL_MAP.get(required)!.tier)value+=.65;}}
  if(s.compat==='projectile'&&['beam','pulse'].includes(j.weapon))value-=5;if(s.compat==='explosion'&&!['shell','inferno','missile'].includes(j.weapon)&&!p.skills.has('explosive')&&!p.skills.has('mines'))value-=4;
- if(s.compat==='ability'&&j.ability==='none')value-=3;return value+(t.id%7)*.01-(s.index%3)*.015;};
+ if(s.compat==='ability'&&j.ability==='none')value-=3;if(s.id==='scout'&&!j.deploy)value+=.65;if(s.id==='dashSkill')value+=.3;if(s.id==='absorbEnergy')value+=.3;return value+(t.id%7)*.01-(s.index%3)*.015;};
  let best:string|undefined,bestRank=-Infinity,reserveRank=-Infinity;for(const s of SKILLS){if(!unlocked(s))continue;const r=rank(s);if(s.cost<=budget&&r>bestRank){best=s.id;bestRank=r;}if(s.cost===2)reserveRank=Math.max(reserveRank,r);}if(p.points===1&&p.level<40&&reserveRank>bestRank+.8)return;return best;
 }

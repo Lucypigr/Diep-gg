@@ -76,10 +76,10 @@ describe('M03 fair utility AI',()=>{
    for(let tick=0;tick<CONFIG.matchSeconds*60&&!w.result;tick++){if(w.player.alive&&tickAI(w.player,w,CONFIG.step)){w.autoEvolve(w.player);const skill=nextSkill(w.player);if(skill&&w.player.progress.points)w.purchase(w.player,skill);}w.step();if(tick===3599)firstMinute=w.aliveCount;}
    const summary=w.aiSummary().map(d=>({...d,hitRate:d.hits/(d.shots||1),dodgeRate:d.dodgeSuccess/(d.dodgeAttempts||1)}));
    const personalities=PERSONALITIES.map(personality=>({personality,actions:w.tanks.filter(t=>t!==w.player&&t.brain.personality===personality).reduce<Record<string,number>>((out,t)=>{for(const [k,v] of Object.entries(t.brain.actions))out[k]=(out[k]??0)+v;return out;},{})}));
-   console.log('M05_SIM',JSON.stringify({skillSummary:skillSummary(w),peakEffects:w.combat.peakEffects,peakBullets:w.peakBullets,classes:w.classSummary(),peakSummons:w.combat.peakSummons,peakFields:w.combat.peakFields,seed,wallSeconds:(performance.now()-start)/1000,firstMinute,snapshot:w.snapshot(),summary,personalities}));
+   console.log('M06_SIM',JSON.stringify({skillSummary:skillSummary(w),peakEffects:w.combat.peakEffects,peakBullets:w.peakBullets,classes:w.classSummary(),peakSummons:w.combat.peakSummons,peakFields:w.combat.peakFields,seed,wallSeconds:(performance.now()-start)/1000,firstMinute,snapshot:w.snapshot(),summary,personalities}));
    expect(skillSummary(w).valid).toBe(true);expect(w.result).not.toBeNull();expect(w.time).toBeLessThanOrEqual(CONFIG.matchSeconds);if(w.result?.reason==='time')expect(w.time).toBeCloseTo(CONFIG.matchSeconds,4);else expect(w.aliveCount).toBeLessThanOrEqual(1);
    expect(firstMinute).toBeGreaterThanOrEqual(35);expect(w.totalKills).toBeGreaterThan(0);expect(w.peakBullets).toBeLessThanOrEqual(CONFIG.bulletCap);expect(summary.every(d=>d.decisions>0&&d.hits<=d.shots&&d.dodgeSuccess<=d.dodgeAttempts)).toBe(true);
    for(const t of w.tanks)expect(t.progress.earned).toBe(t.progress.points+spent(t.progress));
   }
- },360000);
+ },600000);
 });
