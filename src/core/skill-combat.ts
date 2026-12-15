@@ -5,7 +5,7 @@ import {lineClear} from './ai';
 import type {Tank,World} from './world';
 import type {Bullet} from './spatial';
 import type {Combat,Damageable,DamageKind} from './combat';
-export type AttackContext={primary?:boolean;origin?:Vec;first?:boolean;explosion?:boolean;chain?:boolean;direction?:number;element?:number;critical?:boolean;marked?:boolean;event?:'direct'|'summon'|'derived'|'element'|'reactive'|'collision'|'explosion'};
+export type AttackContext={mutationElement?:number,primary?:boolean;origin?:Vec;first?:boolean;explosion?:boolean;chain?:boolean;direction?:number;element?:number;critical?:boolean;marked?:boolean;event?:'direct'|'summon'|'derived'|'element'|'reactive'|'collision'|'explosion'};
 type Mark={weakUntil:number;bombUntil:number,bomb:number};
 export type SkillState={lastShot:number;shots:number;streak:number;first:boolean;extraPierce:number;focusId:number;focusSince:number;focusCheck:number;focusTarget?:Vec;nextBarrage:number;nextMine:number;nextRefund:number;nextBlock:number;nextDeflect:number;nextCounter:number;counter:number;slowUntil:number;slow:number;fortUntil:number;lastStandUsed:boolean;marks:Map<number,Mark>;markedUntil:number;critHits:number;hitCount:number;totalDamage:number;shieldAbsorbed:number;nextBeamBlast:number;beamFirst:boolean;beamPierce:number};
 export const skillState=():SkillState=>({lastShot:-100,shots:0,streak:0,first:false,extraPierce:0,focusId:0,focusSince:0,focusCheck:0,nextBarrage:0,nextMine:0,nextRefund:0,nextBlock:0,nextDeflect:0,nextCounter:0,counter:0,slowUntil:0,slow:0,fortUntil:0,lastStandUsed:false,marks:new Map(),markedUntil:0,critHits:0,hitCount:0,totalDamage:0,shieldAbsorbed:0,nextBeamBlast:0,beamFirst:false,beamPierce:0});
@@ -33,7 +33,7 @@ export class SkillCombat{
  steer(b:Bullet,dt:number){if(b.returnAt===undefined||b.life>b.returnAt)return;const t=this.w.tanksById.get(b.owner);if(!t?.alive)return;
  const d=dist2(t,b);if(d<32**2){this.w.bullets.release(b);return;}const speed=Math.hypot(b.vx,b.vy),a=Math.atan2(b.vy,b.vx),next=a+clamp(delta(angle(b,t),a),-12*dt,12*dt);b.vx=Math.cos(next)*speed;b.vy=Math.sin(next)*speed;}
  bounce(b:Bullet,p:Vec,wall:Vec & {r:number}){if(!b.bounces)return false;let dx=p.x-wall.x,dy=p.y-wall.y,d=Math.hypot(dx,dy);if(d<1){dx=-b.vx;dy=-b.vy;d=Math.hypot(dx,dy)||1;}dx/=d;dy/=d;const dot=b.vx*dx+b.vy*dy;if(dot>=0)return false;b.vx-=2*dot*dx;b.vy-=2*dot*dy;b.x=wall.x+dx*(wall.r+b.r+.5);b.y=wall.y+dy*(wall.r+b.r+.5);b.bounces--;b.damage*=V('ricochet')[1];this.c.effect('shock',p,p,20,b.owner,.13);return true;}
- ctx(b:Bullet):AttackContext{return {primary:b.primary,origin:{x:b.originX??b.x,y:b.originY??b.y},first:b.first,element:b.elementOnly||b.primary?b.element:undefined,event:b.primary?'direct':b.summonAttack?'summon':'derived',direction:Math.atan2(-b.vy,-b.vx)};}
+ ctx(b:Bullet):AttackContext{return {primary:b.primary,origin:{x:b.originX??b.x,y:b.originY??b.y},first:b.first,element:b.elementOnly||b.primary?b.element:undefined,mutationElement:b.mutationElement,event:b.primary?'direct':b.summonAttack?'summon':'derived',direction:Math.atan2(-b.vy,-b.vx)};}
  tickTank(t:Tank,dt:number){if(!t.progress.skills.size)return;const n=t.skill,time=this.w.time;const active=t.command.fire;
  if(h(t,'saturation'))n.streak=clamp(n.streak+(active?dt:-dt*2),0,V('saturation')[0]);
  if(h(t,'focus')){if(!active){n.focusId=0;n.focusSince=time;}else if(time>=n.focusCheck){n.focusCheck=time+.20;const target=this.c.findTarget(t,t.id,t.stats.range,true,t.command.aim,.14);const id=target?.id??0;if(id!==n.focusId){n.focusId=id;n.focusSince=time;}n.focusTarget=target;}}
@@ -73,7 +73,7 @@ export class SkillCombat{
  explode(p:Vec,owner:number,r:number,damage:number,primary:boolean,exclude?:number){const a=this.w.tanksById.get(owner);if(!a?.alive)return;let radius=r,d=damage;const now=this.w.time;
  if(h(a,'explosive'))d*=V('explosive')[0];if(h(a,'blastRadius'))radius*=V('blastRadius')[0];if(h(a,'destruction')){d*=V('destruction')[0];radius*=V('destruction')[1];}
  this.c.area(p,owner,radius,d,exclude,'area',{explosion:true,chain:primary},h(a,'concussion'));this.c.effect('blast',p,p,radius,owner,.27);
- if(!primary)return;this.c.advanced.explosion(a,p,radius,damage);
+ if(!primary)return;this.c.mutations.exploded(a,p,d);this.c.advanced.explosion(a,p,radius,damage);
  if(h(a,'shrapnel')){const [count,scale]=V('shrapnel');for(let i=0;i<count;i++)this.c.skillShot(a,i*Math.PI*2/count+now,d*scale,p,190);}
  if(h(a,'delayed')){const [delay,scale]=V('delayed');this.c.field(owner,p,'delay',radius,delay,damage*scale);}
  if(h(a,'residue')){const [life,scale]=V('residue');this.c.field(owner,p,'fire',radius,life,d*scale);}

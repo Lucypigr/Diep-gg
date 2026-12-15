@@ -5,6 +5,7 @@ import {job} from './jobs';
 import {SKILLS,SKILL_MAP,spent} from './skills';
 import {shieldCapacity,spreadFactor} from './skill-combat';
 import {visibleTo} from './combat';
+import {rewindReady} from './mutations';
 import {advancedReady,type ActiveSkill} from './advanced-skills';
 import type {Bullet} from './spatial';
 
@@ -177,11 +178,11 @@ function tactical(t:Tank,w:World,o:Observation):Decision{
  }
  if(!escape&&(action==='cover'||action==='retreat'||action==='unstuck'))escape={x:t.x+move.x*120,y:t.y+move.y*120};
  const inCombat=action==='fight'||action==='chase',inDanger=action==='retreat'||action==='dodge'||action==='cover';
- const canUse=t.native.cooldown<=0||j.ability==='dash'&&t.native.charges>0;
+ const canUse=t.native.cooldown<=0||j.ability==='dash'&&(t.native.charges>0||w.combat.mutations.boostAvailable(t));
  const ability=canUse&&(j.ability==='deploy'&&(inCombat||action==='harvest')||j.ability==='shield'&&hp<.80&&t.native.shield<shieldCapacity(t)*.6&&!!threat||j.ability==='dash'&&((inCombat&&d<300&&d>65)||inDanger)||j.ability==='gravity'&&!!threat&&d<310&&inCombat||j.ability==='phase'&&(inDanger||inCombat&&hp<.65&&d<240));
  if(ability&&(j.ability==='dash'||j.ability==='phase')&&inDanger)aim=Math.atan2(move.y,move.x);
- let skillAbility:ActiveSkill|undefined;const ready=(id:ActiveSkill)=>advancedReady(t,id,w.time);
- if(inDanger&&ready('teleport'))skillAbility='teleport';else if((inDanger||inCombat&&d>75&&d<270)&&ready('dashSkill'))skillAbility='dashSkill';
+ let skillAbility:ActiveSkill|'rewind'|undefined;const ready=(id:ActiveSkill)=>advancedReady(t,id,w.time);
+ if(inDanger&&rewindReady(t,w.time))skillAbility='rewind';else if(inDanger&&ready('teleport'))skillAbility='teleport';else if((inDanger||inCombat&&d>75&&d<270)&&ready('dashSkill'))skillAbility='dashSkill';
  else if(inCombat&&d<360&&ready('singularity'))skillAbility='singularity';else if(inCombat&&d<320&&ready('gravityTrap'))skillAbility='gravityTrap';else if((inCombat||action==='harvest')&&ready('turret'))skillAbility='turret';else if(inCombat&&ready('command'))skillAbility='command';else if(inCombat&&d<160&&ready('suicideLegion'))skillAbility='suicideLegion';
  if(skillAbility&&inDanger&&(skillAbility==='dashSkill'||skillAbility==='teleport'))aim=Math.atan2(move.y,move.x);
  return {command:{mx:move.x,my:move.y,aim,fire,ability:ability&&!skillAbility,skillAbility},action,targetId:target?.id??null,aimPoint,escape,evade};

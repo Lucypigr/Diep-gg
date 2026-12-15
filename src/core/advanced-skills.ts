@@ -1,3 +1,4 @@
+import {mutated} from './mutations';
 import {CONFIG,OBSTACLES,clamp,dist2,type Vec} from './config';
 import {V,has} from './skills';
 import {lineClear,collisionRisk} from './ai';
@@ -18,7 +19,7 @@ type ElementGroup={slots:(Element|undefined)[];reactionAt:number;spreadAt:number
 type Evade={serial:number;bullet:Bullet;until:number;start:number;x:number;y:number;vx:number;vy:number;bx:number;by:number;bvX:number;bvY:number;hit:boolean};
 export type AdvancedState={cd:Partial<Record<ActiveSkill,number>>;dash:number;dashDir:number;wasDash:boolean;dashNuke:boolean;ghostUntil:number;speedUntil:number;ramAt:Map<number,number>;elements:Map<number,ElementGroup>;phase:number;beamPhase:number;next:Record<string,number>;energy:number;target:number;targetUntil:number;evades:Map<number,Evade>;frost:number;corrosion:number;stats:Record<string,number>};
 export const advancedState=():AdvancedState=>({cd:{},dash:0,dashDir:0,wasDash:false,dashNuke:false,ghostUntil:0,speedUntil:0,ramAt:new Map(),elements:new Map(),phase:0,beamPhase:0,next:{},energy:0,target:0,targetUntil:0,evades:new Map(),frost:0,corrosion:0,stats:{}});
-export const advancedReady=(t:Tank,id:ActiveSkill,time:number)=>h(t,id)&&(t.advanced.cd[id]??0)<=time;
+export const advancedReady=(t:Tank,id:ActiveSkill,time:number)=>h(t,id)&&((t.advanced.cd[id]??0)<=time||id==='dashSkill'&&mutated(t,'secondBoost')&&t.mutation.boostReady<=time);
 export function advancedMove(t:Tank,time:number){let m=(t.advanced.speedUntil>time?V('killSpeed')[1]:1)*(1-t.advanced.frost*resist(t));return m;}
 export const MAX_ELEMENT_SOURCES=6,MAX_LOCAL_TARGETS=12;
 export class AdvancedCombat{
@@ -29,7 +30,7 @@ export class AdvancedCombat{
  refund(t:Tank,amount:number){t.native.cooldown=Math.max(0,t.native.cooldown-amount);for(const id of ACTIVE_SKILLS)if((t.advanced.cd[id]??0)>this.w.time)t.advanced.cd[id]=Math.max(this.w.time+.15,t.advanced.cd[id]!-amount);}
  safe(p:Vec,r:number,id:number){return this.c.safe(p,r,id);}
  use(t:Tank,id:ActiveSkill){if(!t.alive||this.w.result||!advancedReady(t,id,this.w.time))return false;const n=t.advanced,now=this.w.time;let ok=false,cd=V(id)[0];
- if(id==='dashSkill'){if(n.dash>0||t.native.dash>0)return false;n.dash=V(id)[0];n.dashDir=t.aim;n.dashNuke=false;cd=V(id)[2];this.dashBegin(t);ok=true;}
+ if(id==='dashSkill'){if(n.dash>0||t.native.dash>0)return false;if((n.cd[id]??0)>now){if(!this.c.mutations.consumeBoost(t))return false;cd=n.cd[id]!-now;}else cd=V(id)[2];n.dash=V(id)[0];n.dashDir=t.aim;n.dashNuke=false;this.dashBegin(t);ok=true;}
  if(id==='turret')ok=this.c.deploy(t,'skillTurret');
  if(id==='command'){const o=this.c.findTarget(t,t.id,V(id)[2],false,t.aim,.45);if(o){n.target=o.id;n.targetUntil=now+V(id)[0];cd=V(id)[1];ok=true;}}
  if(id==='gravityTrap'||id==='singularity'){const p={x:clamp(t.x+Math.cos(t.aim)*150,40,this.w.size-40),y:clamp(t.y+Math.sin(t.aim)*150,40,this.w.size-40)};ok=this.c.field(t.id,p,id==='gravityTrap'?'trap':'blackhole',V(id)[1],V(id)[2],0);}
@@ -54,7 +55,7 @@ export class AdvancedCombat{
  split(t:Tank,b:Bullet|undefined){if(b&&h(t,'doomBarrage')){b.payload='shell';b.area=V('doomBarrage')[0];}}
  explosion(t:Tank,p:Vec,r:number,damage:number){if(h(t,'gravityBomb')&&this.gate(t,'gravityBomb',V('gravityBomb')[1])){this.c.field(t.id,p,'bombGravity',V('gravityBomb')[2],V('gravityBomb')[0],damage*V('gravityBomb')[3]);this.count(t,'gravityBomb');}if(h(t,'plasmaBlast')&&this.gate(t,'plasmaBlast',V('plasmaBlast')[2])){this.c.field(t.id,p,'plasma',V('plasmaBlast')[1],V('plasmaBlast')[0],4);this.count(t,'plasmaBlast');}}
  private group(target:Tank,owner:number){const map=target.advanced.elements;let g=map.get(owner);if(!g){if(map.size>=MAX_ELEMENT_SOURCES)map.delete(map.keys().next().value!);g={slots:[],reactionAt:0,spreadAt:0,acidAt:0,iceAt:0};map.set(owner,g);}return g;}
- applyElement(a:Tank,t:Tank,i:number,react=true,strength=1,propagated=false){if(!a.alive||!t.alive||t.hp<=0||a===t)return;const g=this.group(t,a.id),time=this.w.time,id=ELEMENTS[i],v=V(id),prior=g.slots[i],cap=i===2?v[1]:v[2],stacks=Math.min(cap,(prior&&prior.until>time?prior.stacks:0)+1);g.slots[i]={stacks,until:time+v[0],strength,next:prior?.next??time+1,propagated};
+ applyElement(a:Tank,t:Tank,i:number,react=true,strength=1,propagated=false){if(!a.alive||!t.alive||t.hp<=0||a===t)return;const g=this.group(t,a.id),time=this.w.time,id=ELEMENTS[i],v=V(id),prior=g.slots[i],cap=i===2?v[1]:v[2],stacks=Math.min(cap,(prior&&prior.until>time?prior.stacks:0)+1);g.slots[i]={stacks,until:time+v[0]*(i===0?this.c.mutations.fireDuration(a):1),strength,next:prior?.next??time+1,propagated};
  this.recompute(t);this.count(a,id);this.c.effect(i===0?'flame':i===1?'frost':i===2?'arc':'acid',t,t,28,a.id,.26);
  if(!react)return;
  if(i===2&&stacks>=V('chargeElement')[1]){g.slots[i]=undefined;this.w.damage(t,V('chargeElement')[2]*strength,a.id,'element');if(h(a,'chainLightning'))this.chain(a,t,V('chargeElement')[2]*strength);this.reaction(a,'chargeElement');}
