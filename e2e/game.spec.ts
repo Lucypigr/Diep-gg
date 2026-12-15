@@ -203,7 +203,7 @@ test('M07 isolated six mutation builds, actual firing and rewind',async({page})=
   if(id==='infinite'){await expect.poll(async()=>(await diag(page)).player.mutationCounts.spiral??0).toBeGreaterThan(0);await expect.poll(async()=>(await diag(page)).player.mutationCounts.shadow??0).toBeGreaterThan(0);}
   if(id==='swarm'){await expect.poll(async()=>(await diag(page)).combat.peakSummons).toBeGreaterThan(0);await expect.poll(async()=>(await diag(page)).player.mutationCounts.swarmSplit??0,{timeout:15000}).toBeGreaterThan(0);}
   if(id==='nuclear')await expect.poll(async()=>(await diag(page)).player.mutationCounts.miniNuke??0).toBeGreaterThan(0);
-  if(id==='assassin')await expect.poll(async()=>(await diag(page)).player.mutationCounts.glass??0,{timeout:10000}).toBeGreaterThan(0);
+  if(id==='assassin'){await expect.poll(async()=>(await diag(page)).player.mutationCounts.glass??0,{timeout:10000}).toBeGreaterThan(0);await expect(page.locator('#hpText')).toHaveText(/^\d+(?:\.\d)? \/ \d+(?:\.\d)?$/); }
   if(id==='counterFort')await expect.poll(async()=>(await diag(page)).player.skillStats.damage,{timeout:12000}).toBeGreaterThan(0);
   if(id==='blackhole')await expect.poll(async()=>(await diag(page)).player.mutationCounts.blackAmmo??0).toBeGreaterThan(0);
   await page.screenshot({path:'test-results/m07-build-'+id+'.png'});await page.mouse.up();
