@@ -143,7 +143,7 @@ test('M05 six legal builds in live isolated skill lab, captures actual firing',a
  }
 });
 test('M05 dense mixed class and skill battle performance',async({page})=>{
- test.setTimeout(60000);await installProbe(page,'high');await benchmark(page,'?scenario=skill-stress&seed=7291','m05-skill-stress',12);expect((await diag(page)).tanks).toBe(50);await page.screenshot({path:'test-results/m05-skill-stress.png'});
+ test.setTimeout(60000);await installProbe(page,'high');const perf=await benchmark(page,'?scenario=skill-stress&seed=7291','m06-skill-stress',12);const d=await diag(page);expect(d.tanks).toBe(50);expect(d.combat.peakSummons).toBeGreaterThan(0);expect(d.combat.peakFields).toBeGreaterThan(0);expect(d.time).toBeGreaterThan(9);expect(d.alive).toBeGreaterThan(1);expect(perf.samples.every(s=>s.mode==='playing')).toBeTruthy();await page.screenshot({path:'test-results/m06-skill-stress.png'});
 });
 test('M06 mobile nine tabs, 96 + 16 nodes; fusion prerequisites and ability switch',async({browser})=>{
  test.setTimeout(100000);
