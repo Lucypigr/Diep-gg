@@ -1,6 +1,8 @@
 # 鋼核進化 CORE EVOLUTION
 v0.8.0 · M08 AI自主構築與流派反制
 
+M08 [驗證分支 CI](https://github.com/Lucypigr/Diep-gg/actions/runs/49614593461)：357 Vitest＋28 Playwright（385 項）皆通過；正式部署待確認。
+
 原創 2D 俯視角科幻競技坦克遊戲。單人本機模擬，49 名獨立 AI、4800×4800 四區戰場、440 個能源資源，擊碎資源後必須拾取能量才會升級。等級上限 40，96 個基礎技能及 16 個融合天賦，39 點可跨系配置。
 
 - 正式入口：https://lucypigr.github.io/Diep-gg/

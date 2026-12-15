@@ -36,6 +36,8 @@ jobs:
           npm --prefix "$RUNNER_TEMP/core-baseline" run test -- tests/ai-duel-fixtures.test.ts | tee reports/m07-matched-tactics.txt
           cp "$RUNNER_TEMP/core-baseline/reports/matched-tactics.json" reports/m07-matched-tactics.json
           cp "$RUNNER_TEMP/core-baseline/reports/high-level-cpu.json" reports/m07-high-level-cpu.json
+      - name: Measure M08 high-level CPU in isolation on the same runner
+        run: npm test -- tests/ai-duel-fixtures.test.ts | tee reports/m08-matched-tactics.txt
       - run: npm run e2e
         env:
           M021_BASELINE_DIR: ${{ runner.temp }}/core-baseline
