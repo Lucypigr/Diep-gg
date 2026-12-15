@@ -14,7 +14,7 @@ export class MutationCombat{
  get w(){return this.c.w;}
  count(t:Tank,id:string){t.mutation.counts[id]=(t.mutation.counts[id]??0)+1;}
  gate(t:Tank,id:string,cd:number){if((t.mutation.next[id]??0)>this.w.time)return false;t.mutation.next[id]=this.w.time+cd;return true;}
- acquired(t:Tank,id:string){if(id==='elite')this.c.convertElite(t);if(id==='secondBoost')t.mutation.boostReady=this.w.time;if(id==='satellite')this.c.deploy(t,'satellite');}
+ acquired(t:Tank,id:string){if(id==='elite')this.c.convertElite(t);if(id==='secondBoost')t.mutation.boostReady=this.w.time;if(id==='satellite'&&this.c.deploy(t,'satellite'))this.count(t,'satellite');}
  canFire(t:Tank){return !has(t,'overdrive')||t.mutation.heatUntil<=this.w.time;}
  fireDuration(t:Tank){if(has(t,'eternalFire')){this.count(t,'eternalFire');return MV('eternalFire')[0];}return 1;}
  interval(t:Tank){return has(t,'overdrive')?1/MV('overdrive')[0]:1;}
@@ -44,8 +44,8 @@ export class MutationCombat{
  explosionScale(owner:number,ratio:number){const a=this.w.tanksById.get(owner);if(a&&has(a,'epicenter')){this.count(a,'epicenter');return MV('epicenter')[0]-(MV('epicenter')[0]-MV('epicenter')[1])*ratio;}return 1-.5*ratio;}
  exploded(t:Tank,p:Vec,damage:number){if(!has(t,'fragmentStorm')||!this.gate(t,'fragmentStorm',MV('fragmentStorm')[2]))return;const [num,ratio]=MV('fragmentStorm');for(let i=0;i<num;i++)this.c.skillShot(t,i*Math.PI*2/num,damage*ratio,p,200);this.count(t,'fragmentStorm');}
  impact(b:Bullet,p:Vec,exclude?:number){if(!b.special||b.triggered)return false;b.triggered=true;const a=this.w.tanksById.get(b.owner);if(!a?.alive)return true;if(b.special==='nuke'){this.c.skills.explode(p,b.owner,MV('miniNuke')[1],b.damage,true,exclude);return true;}if(b.special==='black'){this.c.field(a.id,p,'blackhole',MV('blackAmmo')[1],MV('blackAmmo')[2],0);this.c.effect('phase',p,p,70,a.id,.5);return true;}return false;}
- defense(t:Tank,d:number){return has(t,'bastion')?d*(1-t.mutation.fort*MV('bastion')[1]):d;}
- tempAbsorb(t:Tank,d:number){const n=t.mutation,absorbed=Math.min(n.tempShield,d);n.tempShield-=absorbed;return d-absorbed;}
+ defense(t:Tank,d:number){if(has(t,'bastion')&&t.mutation.fort>0&&d>0){this.count(t,'bastion');return d*(1-t.mutation.fort*MV('bastion')[1]);}return d;}
+ tempAbsorb(t:Tank,d:number,multiplier=1){const n=t.mutation,absorbed=Math.min(n.tempShield,d*multiplier);n.tempShield-=absorbed;t.skill.shieldAbsorbed+=absorbed;return d-absorbed/multiplier;}
  damage(t:Tank,amount:number,owner:number,kind:DamageKind,oldHp:number,oldShield:number){if(!t.mutation.owned.size||owner===t.id||kind==='reactive'||!this.w.tanksById.has(owner)||t.hp<=0)return;const n=t.mutation;
  if(amount>0&&has(t,'revenge'))n.revenge=true;
  if(has(t,'desperate')&&!n.desperateUsed&&oldHp/t.stats.maxHp>MV('desperate')[0]&&t.hp/t.stats.maxHp<=MV('desperate')[0]){n.desperateUsed=true;this.c.area(t,t.id,MV('desperate')[1],MV('desperate')[2],undefined,'reactive');this.c.effect('shock',t,t,MV('desperate')[1],t.id,.45);this.count(t,'desperate');}
