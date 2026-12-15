@@ -1,3 +1,5 @@
+import fs from 'node:fs';
+import {buildSummary} from '../src/core/ai-report';
 import {mutationSummary} from '../src/core/mutation-combat';
 import {describe,it,expect} from 'vitest';
 import {World} from '../src/core/world';
@@ -72,15 +74,20 @@ describe('M03 fair utility AI',()=>{
   const run=()=>{const w=new World(7291);for(let i=0;i<1800;i++)w.step();return {snapshot:w.snapshot(),tanks:w.tanks.map(t=>[t.x,t.y,t.hp,t.action,t.brain.actions,t.brain.delay])};};expect(run()).toEqual(run());
  },15000);
  it('five fixed seeds play full competition to legitimate result, report AI statistics',()=>{
+  const reports:any[]=[];
   for(const seed of [7291,8101,3917,20041,6673]){
    const w=new World(seed);const start=performance.now();let firstMinute=0;
    for(let tick=0;tick<CONFIG.matchSeconds*60&&!w.result;tick++){if(w.player.alive&&tickAI(w.player,w,CONFIG.step)){w.resolveMilestones(w.player);const skill=nextSkill(w.player);if(skill&&w.player.progress.points)w.purchase(w.player,skill);}w.step();if(tick===3599)firstMinute=w.aliveCount;}
    const summary=w.aiSummary().map(d=>({...d,hitRate:d.hits/(d.shots||1),dodgeRate:d.dodgeSuccess/(d.dodgeAttempts||1)}));
    const personalities=PERSONALITIES.map(personality=>({personality,actions:w.tanks.filter(t=>t!==w.player&&t.brain.personality===personality).reduce<Record<string,number>>((out,t)=>{for(const [k,v] of Object.entries(t.brain.actions))out[k]=(out[k]??0)+v;return out;},{})}));
-   console.log('M07_SIM',JSON.stringify({mutationSummary:mutationSummary(w),skillSummary:skillSummary(w),peakEffects:w.combat.peakEffects,peakBullets:w.peakBullets,classes:w.classSummary(),peakSummons:w.combat.peakSummons,peakFields:w.combat.peakFields,seed,wallSeconds:(performance.now()-start)/1000,firstMinute,snapshot:w.snapshot(),summary,personalities}));
-   expect(mutationSummary(w).illegal).toBe(0);expect(skillSummary(w).valid).toBe(true);expect(w.result).not.toBeNull();expect(w.time).toBeLessThanOrEqual(CONFIG.matchSeconds);if(w.result?.reason==='time')expect(w.time).toBeCloseTo(CONFIG.matchSeconds,4);else expect(w.aliveCount).toBeLessThanOrEqual(1);
+   const builds=buildSummary(w);const report={builds,mutationSummary:mutationSummary(w),skillSummary:skillSummary(w),peakEffects:w.combat.peakEffects,peakBullets:w.peakBullets,classes:w.classSummary(),peakSummons:w.combat.peakSummons,peakFields:w.combat.peakFields,seed,wallSeconds:(performance.now()-start)/1000,firstMinute,snapshot:w.snapshot(),summary,personalities};reports.push(report);
+   const {tanks,...aggregate}=builds;console.log('M08_SIM',JSON.stringify({seed,firstMinute,snapshot:report.snapshot,builds:aggregate,peakEffects:report.peakEffects,peakFields:report.peakFields,peakSummons:report.peakSummons,peakBullets:report.peakBullets,wallSeconds:report.wallSeconds}));
+   expect(builds.illegal).toBe(0);expect(builds.illegalOffers).toBe(0);expect(builds.illegalPurchases).toBe(0);expect(mutationSummary(w).illegal).toBe(0);expect(skillSummary(w).valid).toBe(true);expect(w.result).not.toBeNull();expect(w.time).toBeLessThanOrEqual(CONFIG.matchSeconds);if(w.result?.reason==='time')expect(w.time).toBeCloseTo(CONFIG.matchSeconds,4);else expect(w.aliveCount).toBeLessThanOrEqual(1);
    expect(firstMinute).toBeGreaterThanOrEqual(35);expect(w.totalKills).toBeGreaterThan(0);expect(w.peakBullets).toBeLessThanOrEqual(CONFIG.bulletCap);expect(summary.every(d=>d.decisions>0&&d.hits<=d.shots&&d.dodgeSuccess<=d.dodgeAttempts)).toBe(true);
    for(const t of w.tanks)expect(t.progress.earned).toBe(t.progress.points+spent(t.progress));
   }
+  fs.mkdirSync('reports',{recursive:true});fs.writeFileSync('reports/m08-five-seeds.json',JSON.stringify(reports));
+  const rows=reports.flatMap(r=>r.builds.tanks.map((t:any)=>({seed:r.seed,...t}))),keys=Object.keys(rows[0]);const csv=(v:any)=>'"'+(typeof v==='object'?JSON.stringify(v):String(v??'')).replace(/"/g,'""')+'"';
+  fs.writeFileSync('reports/m08-participants.csv','\ufeff'+keys.map(csv).join(',')+'\n'+rows.map(row=>keys.map(k=>csv(row[k])).join(',')).join('\n'));
  },600000);
 });

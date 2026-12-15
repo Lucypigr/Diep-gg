@@ -1,3 +1,4 @@
+import {ownFeedback} from './ai-build';
 import {clamp,dist2,OBSTACLES,CONFIG,type Vec} from './config';
 import {job,maxCharges} from './jobs';
 import {SkillCombat,shieldCapacity,resist,spreadFactor,type AttackContext} from './skill-combat';
@@ -20,14 +21,15 @@ const deltaAngle=(a:number,b:number)=>Math.atan2(Math.sin(b-a),Math.cos(b-a));
 export function visibleTo(observer:Vec,target:Tank){return !target.native.hidden||dist2(observer,target)<=185**2;}
 const finite=(n:number)=>Number.isFinite(n)&&n>0;
 export class Combat{
- summons:Summon[]=[];summonIndex=new Spatial<Summon>(CONFIG.cell);fields:Field[]=[];effects:Effect[]=[];
+ summons:Summon[]=[];summonIndex=new Spatial<Summon>(CONFIG.cell);fields:Field[]=[];fieldIndex=new Spatial<Field>(CONFIG.cell);effects:Effect[]=[];effectIndex=new Spatial<Effect>(CONFIG.cell);
  skills=new SkillCombat(this);advanced=new AdvancedCombat(this);mutations=new MutationCombat(this);
  private freeSummons:Summon[]=[];private freeFields:Field[]=[];private freeEffects:Effect[]=[];
  peakSummons=0;peakFields=0;peakEffects=0;
  constructor(readonly w:World){}
  effect(type:Effect['type'],a:Vec,b:Vec,r:number,owner:number,life=.20){if(this.effects.length>=COMBAT_LIMITS.effects)return;const e=this.freeEffects.pop()??{} as Effect;Object.assign(e,{type,x:a.x,y:a.y,endX:b.x,endY:b.y,r,owner,life});this.effects.push(e);this.peakEffects=Math.max(this.peakEffects,this.effects.length);}
- clear(){this.freeSummons.push(...this.summons);this.freeFields.push(...this.fields);this.freeEffects.push(...this.effects);this.summons.length=this.fields.length=this.effects.length=0;this.summonIndex.clear();}
+ clear(){this.freeSummons.push(...this.summons);this.freeFields.push(...this.fields);this.freeEffects.push(...this.effects);this.summons.length=this.fields.length=this.effects.length=0;this.summonIndex.clear();this.fieldIndex.clear();this.effectIndex.clear();}
  reindex(){this.summonIndex.clear();for(const s of this.summons)if(s.hp>0)this.summonIndex.add(s);}
+ reindexPerception(){this.fieldIndex.clear();for(const f of this.fields)if(f.life>0)this.fieldIndex.add(f);this.effectIndex.clear();for(const e of this.effects)if(e.life>0)this.effectIndex.add(e);}
  removeOwner(id:number){for(const s of this.summons)if(s.owner===id)s.hp=0;for(const f of this.fields)if(f.owner===id)f.life=0;}
  private fromOwner(o:Damageable,id:number){return o.id===id||o.kind==='summon'&&o.owner===id;}
  targets(x:number,y:number,r:number,owner:number,rocks=true):Damageable[]{const out:Damageable[]=[];for(const t of this.w.nearTanks(x,y,r))if(t.alive&&t.id!==owner)out.push(t);for(const s of this.summonIndex.query(x,y,r))if(s.hp>0&&s.owner!==owner)out.push(s);if(rocks)for(const r0 of this.w.nearRocks(x,y,r))if(r0.hp>0)out.push(r0);return out;}
@@ -101,7 +103,7 @@ export class Combat{
   for(let i=this.fields.length-1;i>=0;i--){const f=this.fields[i];f.life-=dt;const owner=this.w.tanksById.get(f.owner);if(f.life<=0||!owner?.alive){if(owner?.alive&&(f.type==='delay'||f.type==='chain'||f.type==='bombGravity'))this.skills.explode(f,f.owner,f.r,f.damage,false);this.freeFields.push(f);this.fields[i]=this.fields[this.fields.length-1];this.fields.pop();continue;}f.tick-=dt;if(f.tick>0)continue;f.tick+=.20;
    if(this.advanced.field(f,owner))continue;if(f.type==='fire'||f.type==='trail')this.area(f,f.owner,f.r,f.damage,undefined,'area',{explosion:false});
    else if(f.type==='mine'){if(this.targets(f.x,f.y,V('mines')[3],f.owner,false).some(t=>dist2(f,t)<=(V('mines')[3]+t.r)**2&&lineClear(f,t))){f.life=0;this.skills.explode(f,f.owner,f.r,f.damage,true);}}
-   else if(['gravity','trap','blackhole','bombGravity'].includes(f.type)){for(const t of this.w.nearTanks(f.x,f.y,f.r).slice(0,24)){const d=Math.sqrt(dist2(f,t));if(!t.alive||t.id===f.owner||d>f.r||d<1||!lineClear(f,t))continue;const pull=(f.type==='blackhole'?135:owner.job==='gravity'?110:65)*(1-d/f.r)*(job(t.job).family==='guardian'?.58:1)*resist(t);t.x=clamp(t.x+(f.x-t.x)/d*pull*.2,t.r,this.w.size-t.r);t.y=clamp(t.y+(f.y-t.y)/d*pull*.2,t.r,this.w.size-t.r);this.w.resolveWalls(t);this.advanced.gravity(f,owner,t);}
+   else if(['gravity','trap','blackhole','bombGravity'].includes(f.type)){for(const t of this.w.nearTanks(f.x,f.y,f.r).slice(0,24)){const d=Math.sqrt(dist2(f,t));if(!t.alive||t.id===f.owner||d>f.r||d<1||!lineClear(f,t))continue;const pull=(f.type==='blackhole'?135:owner.job==='gravity'?110:65)*(1-d/f.r)*(job(t.job).family==='guardian'?.58:1)*resist(t);t.x=clamp(t.x+(f.x-t.x)/d*pull*.2,t.r,this.w.size-t.r);t.y=clamp(t.y+(f.y-t.y)/d*pull*.2,t.r,this.w.size-t.r);this.w.resolveWalls(t);this.advanced.gravity(f,owner,t);if(owner.brain.build.strategy)ownFeedback(owner,this.w.time,'control',.2);}
     for(const b of this.w.nearBullets(f.x,f.y,f.r).slice(0,32)){const d=Math.sqrt(dist2(f,b));if(!b.active||b.owner===f.owner||d>f.r||d<1||!lineClear(f,b))continue;const speed=Math.hypot(b.vx,b.vy);const a=Math.atan2(b.vy,b.vx),turn=clamp(deltaAngle(a,angle(b,f)),-.20,.20)*(1-d/f.r);b.vx=Math.cos(a+turn)*speed;b.vy=Math.sin(a+turn)*speed;}}
   }
   for(let i=this.summons.length-1;i>=0;i--){const s=this.summons[i],owner=this.w.tanksById.get(s.owner);s.life-=dt;if(s.life<=0||s.hp<=0||!owner?.alive){this.freeSummons.push(s);this.summons[i]=this.summons[this.summons.length-1];this.summons.pop();continue;}

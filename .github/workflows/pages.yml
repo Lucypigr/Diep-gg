@@ -26,19 +26,26 @@ jobs:
       - run: npm test -- --reporter=verbose
       - run: npm run build
       - run: npx playwright install --with-deps chromium
-      - name: Build exact published M06 baseline for matched rendering benchmark
+      - name: Build exact published M07 baseline for matched rendering benchmark
         run: |
-          git worktree add --detach "$RUNNER_TEMP/core-baseline" 07c2d747673b8d9028cb64a2d55534ad33d72e2a
+          git worktree add --detach "$RUNNER_TEMP/core-baseline" e938267737e1424aa38b2ee2a4502f0a0884257f
           npm --prefix "$RUNNER_TEMP/core-baseline" ci
           npm --prefix "$RUNNER_TEMP/core-baseline" run build
+          mkdir -p reports
+          cp tests/ai-duel-fixtures.test.ts "$RUNNER_TEMP/core-baseline/tests/ai-duel-fixtures.test.ts"
+          npm --prefix "$RUNNER_TEMP/core-baseline" run test -- tests/ai-duel-fixtures.test.ts | tee reports/m07-matched-tactics.txt
+          cp "$RUNNER_TEMP/core-baseline/reports/matched-tactics.json" reports/m07-matched-tactics.json
+          cp "$RUNNER_TEMP/core-baseline/reports/high-level-cpu.json" reports/m07-high-level-cpu.json
       - run: npm run e2e
         env:
           M021_BASELINE_DIR: ${{ runner.temp }}/core-baseline
       - uses: actions/upload-artifact@v4
         if: always()
         with:
-          name: m07-validation
-          path: test-results/
+          name: m08-validation
+          path: |
+            test-results/
+            reports/
       - uses: actions/configure-pages@v5
         if: github.ref == 'refs/heads/main'
       - uses: actions/upload-pages-artifact@v3
