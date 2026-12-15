@@ -1,5 +1,6 @@
 import {job,evolutionChoices} from './jobs';
 import {randomSeed} from './config';
+import {V} from './skills';
 import type {Tank} from './world';
 import type {Stats} from './progression';
 
@@ -9,11 +10,11 @@ export type Mutation={id:string,name:string,family:typeof MUTATION_FAMILIES[numb
 const h=(t:Tank,...ids:string[])=>ids.some(id=>t.progress.skills.has(id));
 export const mutated=(t:Tank,id:string)=>t.mutation.owned.has(id);
 const all=()=>true, projectile=(t:Tank)=>!['beam','pulse'].includes(job(t.job).weapon);
-const explosion=(t:Tank)=>job(t.job).area>0&&['shell','inferno','missile'].includes(job(t.job).weapon)||h(t,'explosive','mines','dashWave','selfDestruct')||mutated(t,'miniNuke')||mutated(t,'martyr')||mutated(t,'shieldBurst');
+const explosion=(t:Tank)=>job(t.job).area>0&&['shell','inferno','missile'].includes(job(t.job).weapon)||h(t,'explosive','mines')||h(t,'dashWave')&&dash(t)||h(t,'selfDestruct')&&summon(t)||mutated(t,'miniNuke')||mutated(t,'martyr')&&summon(t)||mutated(t,'shieldBurst')&&shield(t);
 const summon=(t:Tank)=>job(t.job).deploy>0||h(t,'scout','turret')||mutated(t,'satellite')||mutated(t,'factory');
-const shield=(t:Tank)=>job(t.job).shield>0||h(t,'energyShield','conversion')||mutated(t,'parasite');
+const shield=(t:Tank)=>job(t.job).shield>0||h(t,'energyShield')||h(t,'conversion')&&job(t.job).base.maxHp+(h(t,'armor')?V('armor')[0]:0)>100||mutated(t,'parasite');
 const dash=(t:Tank)=>job(t.job).ability==='dash'||h(t,'dashSkill');
-const fire=(t:Tank)=>job(t.job).weapon==='inferno'||h(t,'flame','fourPhase','plasmaBlast')||mutated(t,'chaos');
+const fire=(t:Tank)=>job(t.job).weapon==='inferno'||h(t,'flame','fourPhase')||h(t,'plasmaBlast','residue')&&explosion(t)||mutated(t,'chaos');
 const define=(id:string,name:string,f:number,description:string,condition:string,limit:string,values:number[],compatible:(t:Tank)=>boolean=all,synergy:(t:Tank)=>boolean=compatible):Mutation=>({id,name,family:MUTATION_FAMILIES[f],description,condition,limit,values,compatible,synergy});
 export const MUTATIONS:Mutation[]=[
 define('doubleCore','雙重核心',0,'每 4 秒額外重複主武器一次，威力 70%。','主武器開火','衍生攻擊不觸發',[4,.7],all,t=>h(t,'multishot','split')||job(t.job).family==='assault'),
