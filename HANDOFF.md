@@ -3,7 +3,10 @@
 - 基準 main 8e005051f631ebf19c40e3071fc282a47b0546f8，遊戲發布基準05b18760f361c3bd325b8024db2df996520f308e。
 - src/core/battlefield.ts：四特殊、六事件、合法掉落／計分、補給、AI公開事件決策與記錄；World與Combat接線，src/render及main支援圖集、預警、雷達／HUD。正式模式八屬性與左右觸控保持，舊技能不恢復。
 - tests/battlefield.test.ts、tests/attributes.test.ts、e2e/game.spec.ts；五種子報告 reports/m09-five-seeds.json，CI以v0.8.2遊戲SHA配對效能。隔離event-demo僅7人、event-stress實際50人；正式50人不更動。
-- 等完整驗證及部署，iPhone真機待測。Notion尚未指定本專案專屬頁面。M10未開始。
+- 驗證分支 [Actions](https://github.com/Lucypigr/Diep-gg/actions/runs/49773835144)：481 Vitest＋37 Playwright＝518項全數通過；[測試截圖及五種子報表](https://github.com/Lucypigr/Diep-gg/actions/runs/49773835144/artifacts/16987556765)。同runner SwiftShader 1280×720 正常高畫質 v0.8.2→v0.9.0 15.98→16.04 FPS，固定密集彈道10.15→10.11 FPS，效能模式25.59 FPS（10秒）。非iPhone真機。
+- 正式發布 [f5062af](https://github.com/Lucypigr/Diep-gg/commit/f5062af72f60fba60233edac97298c920308a28b)：[main Actions](https://github.com/Lucypigr/Diep-gg/actions/runs/49776833068) 481 Vitest＋37 Playwright共518項全數通過並部署成功；[正式驗證截圖與報表](https://github.com/Lucypigr/Diep-gg/actions/runs/49776833068/artifacts/16989413147)。正式站實際核對 v0.9.0、正常入口50/50與八屬性入口、隔離50人核心事件預告、啟動、雷達、實戰與血條。
+- main同runner SwiftShader正常高畫質12.22→12.17 FPS、固定192彈7.82→7.77 FPS、混合變異6.25→6.28 FPS、效能畫質18.83 FPS（10秒），新增50人核心混戰5.97 FPS（20秒、P95 333.3ms、最差433.3ms、峰值41彈、存活38、模擬CPU累計1209.0ms、渲染建構112.0ms）。核心事件負載本身無舊版等價；非iPhone真機，仍需最佳化及實機驗收。
+- 核心/懸賞自然完成率低，需後續平衡。Notion尚未指定本專案專屬頁面。M10未開始。
 
 2026-12-16（台灣）｜M08.1.1 v0.8.2
 - 基準 main 82147376467d0ab01d6ab2b6a9e0107e49464b67。新增屬性基礎數值目前→下一級、作用及成功回饋（src/ui/attribute-preview.ts、attribute-panel.ts）；擴大左右觸控區（controls.ts、touch-vector.ts、style.css、index.html）。不改戰鬥平衡、成長規則或里程碑 M09。

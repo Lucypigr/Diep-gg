@@ -1,6 +1,12 @@
 # 鋼核進化 CORE EVOLUTION
 v0.9.0 · M09 動態戰場與特殊資源
 
+驗證分支 [Actions](https://github.com/Lucypigr/Diep-gg/actions/runs/49773835144)：481 Vitest＋37 Playwright＝518項全數通過；[測試截圖及五種子報表](https://github.com/Lucypigr/Diep-gg/actions/runs/49773835144/artifacts/16987556765)。同runner SwiftShader 1280×720 正常高畫質 v0.8.2→v0.9.0 15.98→16.04 FPS，固定密集彈道10.15→10.11 FPS，效能模式25.59 FPS（10秒）。非iPhone真機。
+
+正式發布 [f5062af](https://github.com/Lucypigr/Diep-gg/commit/f5062af72f60fba60233edac97298c920308a28b)：[main Actions](https://github.com/Lucypigr/Diep-gg/actions/runs/49776833068) 481 Vitest＋37 Playwright共518項全數通過並部署成功；[正式驗證截圖與報表](https://github.com/Lucypigr/Diep-gg/actions/runs/49776833068/artifacts/16989413147)。正式站實際核對 v0.9.0、正常入口50/50與八屬性入口、隔離50人核心事件預告、啟動、雷達、實戰與血條。
+
+main同runner SwiftShader正常高畫質12.22→12.17 FPS、固定192彈7.82→7.77 FPS、混合變異6.25→6.28 FPS、效能畫質18.83 FPS（10秒），新增50人核心混戰5.97 FPS（20秒、P95 333.3ms、最差433.3ms、峰值41彈、存活38、模擬CPU累計1209.0ms、渲染建構112.0ms）。核心事件負載本身無舊版等價；非iPhone真機，仍需最佳化及實機驗收。
+
 ### M09 動態戰場
 - 外圍保留初期基礎採集，內圈高價值爭奪；4800×4800、原有障礙與通道不變。特殊資源：黃金能源250 XP（限時）、游離核心150 XP（移動）、防禦晶簇350 XP（預警反擊）、巨型古代核心1000 XP（中立範圍及彈道攻擊，擊毀者另+10分）。全部須接觸實體掉落才獲得經驗。
 - 六種事件：能源風暴、古代核心啟動、資源枯竭、重力異常、軍械補給、霸主懸賞。2分鐘後首次預告12秒，其後約2～3分鐘一次；HUD與雷達顯示區域及剩餘時間。補給接觸即獲24秒暫時強化；懸賞僅公開領先者大致區域，合規淘汰+15分。
