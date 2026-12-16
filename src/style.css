@@ -64,3 +64,49 @@
 .attribute-grid{display:grid;grid-template-columns:1fr;gap:3px}.attribute-row{display:flex;align-items:center;gap:6px;padding:3px 5px;background:#122a31;border:1px solid #27444c;min-width:0}.attribute-info{flex:1;min-width:0;display:grid;grid-template-columns:auto 1fr;align-items:center;gap:1px 7px;font-size:12px}.attribute-info small{font-size:9px;color:#9eb9bb;text-align:right;white-space:nowrap}.attribute-progress{display:grid;grid-column:1/-1;grid-template-columns:repeat(8,1fr);gap:2px}.attribute-progress i{height:4px;background:#314b52}.attribute-progress i.filled{background:var(--mint)}.attribute-level{font-size:11px;color:#afc9c9;white-space:nowrap;font-variant-numeric:tabular-nums}.attribute-row button{font-size:18px;line-height:1;padding:0;width:34px;height:30px;flex-shrink:0;color:var(--mint)}
 @media(max-width:600px) and (orientation:portrait){.attribute-panel{left:8px;bottom:max(155px,calc(env(safe-area-inset-bottom) + 145px));width:calc(100vw - 16px);max-height:35vh;overflow:auto}.attribute-grid{grid-template-columns:repeat(2,minmax(0,1fr))}.attribute-row{gap:3px;padding:3px}.attribute-info{grid-template-columns:1fr;gap:1px;font-size:11px}.attribute-info small{text-align:left;font-size:9px;line-height:1.1}.attribute-row button{height:36px;width:32px}.attribute-level{font-size:10px}}
 @media(max-height:540px) and (orientation:landscape){.attribute-panel{left:50%;transform:translateX(-50%);bottom:116px;width:min(400px,48vw);max-height:calc(100vh - 170px);overflow:auto}.attribute-grid{grid-template-columns:repeat(2,minmax(0,1fr));gap:2px}.attribute-head{margin-bottom:3px}.attribute-row{padding:2px;gap:3px}.attribute-info{grid-template-columns:1fr;font-size:11px;gap:1px}.attribute-info small{text-align:left;font-size:9px;line-height:1.1}.attribute-row button{height:32px;width:32px}.attribute-level{font-size:10px}}
+
+/* M08.1 input polish: the entire outlined side area is a touch target.
+   The ring marks the directional origin; it is not the hit-box. */
+@media (pointer:coarse), (any-pointer:coarse) {
+ .pad{display:block;bottom:max(6px,env(safe-area-inset-bottom));width:min(42vw,240px);height:148px;border:1px dashed #74b9b44d;background:linear-gradient(180deg,#0c242906,#0c242949);border-radius:16px;box-shadow:none;z-index:1;touch-action:none;overflow:hidden}
+ .pad.left{left:max(4px,env(safe-area-inset-left))}.pad.right{right:max(4px,env(safe-area-inset-right))}
+ .pad-ring{position:absolute;left:50%;top:50%;width:94px;height:94px;transform:translate(-50%,-50%);border:1px solid #7acac188;border-radius:50%;background:#0c242943;box-shadow:inset 0 0 0 8px #7acac116;pointer-events:none}
+ .pad-dot{width:40px;height:40px;margin:-20px;pointer-events:none}
+ .pad small{bottom:5px;left:0;line-height:1.2;font-size:10px;letter-spacing:.04em;pointer-events:none;color:#a2c6c6}
+ .pad.engaged{border-color:#69f2ce99;background:#153d424f}.pad.engaged .pad-ring{border-color:var(--mint)}
+ #desktopHint{display:none}
+ /* Buttons sit above the transparent touch margins. Existing modal captures all input. */
+ .skill-trigger,#abilityDock,#jobLab,header,.status,.radar{z-index:2}
+ #overlay{z-index:10}
+}
+@media (pointer:coarse) and (orientation:landscape), (any-pointer:coarse) and (orientation:landscape){
+ .pad{height:min(42dvh,190px);width:min(25vw,280px)}
+}
+@media (pointer:coarse) and (max-width:600px) and (orientation:portrait), (any-pointer:coarse) and (max-width:600px) and (orientation:portrait){
+ .attribute-panel{bottom:max(164px,calc(env(safe-area-inset-bottom) + 158px));max-height:44dvh}
+}
+
+/* Visible descriptions and next-rank values, including the last successful purchase. */
+.attribute-feedback{font-size:10px;color:#aac6c8;margin-bottom:5px;line-height:1.2;min-height:12px}
+.attribute-feedback.confirmed{color:var(--mint)}
+.attribute-info{display:grid;grid-template-columns:1fr;gap:2px;min-width:0}
+.attribute-title{display:flex;align-items:center;justify-content:space-between;gap:4px;font-weight:600}
+.attribute-value{font-size:12px;color:var(--mint);font-variant-numeric:tabular-nums;line-height:1.12}
+.attribute-info .attribute-detail{letter-spacing:0;line-height:1.12;white-space:normal;text-align:left;color:#aec8cb;font-size:10px}
+.attribute-row button{height:40px;width:36px}
+.attribute-panel{overscroll-behavior:contain;touch-action:pan-y}
+@media(max-width:600px) and (orientation:portrait), (max-height:540px) and (orientation:landscape){
+ .attribute-value{font-size:11px}.attribute-info{gap:2px}.attribute-info .attribute-detail{font-size:9px}
+ .attribute-row button{height:36px;width:32px}.attribute-row{min-height:56px}
+}
+.attribute-head-wrap{position:sticky;top:0;z-index:1;background:#0b1c23;padding-bottom:1px}
+/* Keep the feedback and close button readable on short screens. */
+.attribute-panel{padding-top:0}
+.attribute-head-wrap{padding-top:7px}
+@media(max-width:600px) and (orientation:portrait), (max-height:540px) and (orientation:landscape){
+ .attribute-info .attribute-detail{font-size:10px;line-height:1.15}
+}
+@media(max-height:540px) and (orientation:landscape){
+ .attribute-panel{bottom:max(96px,calc(env(safe-area-inset-bottom) + 90px));max-height:calc(100dvh - 140px)}
+ .attribute-row{min-height:49px}.attribute-info{gap:1px}
+}

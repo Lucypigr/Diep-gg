@@ -41,7 +41,7 @@ test('death settlement and replay',async({page})=>{await start(page,'?scenario=d
 
 test('M02 public entry, scoreboard, radar and repeated restarts',async({page})=>{
  await page.setViewportSize({width:1280,height:720});await start(page);
- const d=await diag(page);expect(d.version).toBe('0.8.1');await expect(page.locator('.brand small')).toContainText('M08.1 · v0.8.1');expect(d.tanks).toBe(50);expect(d.alive).toBe(50);
+ const d=await diag(page);expect(d.version).toBe('0.8.2');await expect(page.locator('.brand small')).toContainText('M08.1 · v0.8.2');expect(d.tanks).toBe(50);expect(d.alive).toBe(50);
  await expect(page.locator('#alive')).toHaveText('50 / 50');await expect(page.locator('#ranking li')).toHaveCount(10);await page.locator('#rankToggle').click();await expect(page.locator('#ranking')).toBeHidden();await page.locator('#rankToggle').click();await expect(page.locator('#ranking')).toBeVisible();
  await page.screenshot({path:'test-results/m02-arena.png'});
  for(let i=0;i<3;i++){await page.getByRole('button',{name:'暫停'}).click();await page.getByRole('button',{name:'重新開始'}).click();const q=await diag(page);expect(q.tanks).toBe(50);expect(q.player.level).toBe(1);expect(q.score).toBe(0);}
@@ -240,14 +240,20 @@ test('M08.1 mobile portrait and landscape: live attribute purchase, no accidenta
   await expect(page.locator('[data-mutation]')).toHaveCount(3);await page.screenshot({path:'test-results/m081-mutation-'+width+'.png'});
   const offer=await diag(page);expect(offer.player.points).toBe(4);expect(offer.growth).toBe('attributes');await page.locator('[data-mutation]').first().tap();await page.locator('#confirmMutation').tap();await expect.poll(async()=>(await diag(page)).mode).toBe('playing');
   await page.locator('#skills').tap();await expect(page.locator('#attributePanel')).toBeVisible();await expect(page.locator('[data-attribute]')).toHaveCount(8);const before=await diag(page);
-  for(const id of ['health','damage','rate','mobility'])await page.locator('[data-attribute='+id+']').tap();
+  const health=page.locator('.attribute-row').filter({has:page.locator('[data-attribute=health]')});
+  await expect(health.locator('.attribute-value')).toContainText('→');await expect(health.locator('.attribute-detail')).toContainText('增加血量上限');
+  const oldHealth=await health.locator('.attribute-value').innerText();
+  await page.locator('[data-attribute=health]').tap();
+  await expect(page.locator('.attribute-feedback')).toContainText('已強化 最大生命');
+  await expect(health.locator('.attribute-value')).not.toHaveText(oldHealth);
+  for(const id of ['damage','rate','mobility'])await page.locator('[data-attribute='+id+']').tap();
   const after=await diag(page);expect(after.mode).toBe('playing');expect(after.player.points).toBe(0);expect(after.player.attributes).toMatchObject({health:1,damage:1,rate:1,mobility:1});expect(after.player.mutations).toHaveLength(1);expect(after.player.skills).toHaveLength(0);expect(after.player.skillStats.shots).toBe(before.player.skillStats.shots);expect(after.time).toBeGreaterThan(before.time);await expect(page.locator('[data-attribute=health]')).toBeDisabled();
   const panel=(await page.locator('#attributePanel').boundingBox())!;for(const id of ['leftPad','rightPad','skills']){const control=await page.locator('#'+id).boundingBox();if(control)expect(panel.x+panel.width<=control.x||control.x+control.width<=panel.x||panel.y+panel.height<=control.y||control.y+control.height<=panel.y,id).toBe(true);}
   await page.screenshot({path:'test-results/m081-attributes-'+width+'.png'});await page.locator('#attributeClose').tap();await expect(page.locator('#attributePanel')).toBeHidden();expect((await diag(page)).mode).toBe('playing');expect(errors).toEqual([]);await ctx.close();
  }
 });
 test('M08.1 public default is 50 attribute participants, legacy tree inaccessible during live game',async({page})=>{
- await start(page);const d=await diag(page);expect(d.version).toBe('0.8.1');expect(d.tanks).toBe(50);expect(d.growth).toBe('attributes');await page.locator('#skills').click();await expect(page.locator('#attributePanel')).toBeVisible();await expect(page.locator('[data-skill]')).toHaveCount(0);await expect(page.locator('[data-attribute=health]')).toBeDisabled();expect((await diag(page)).mode).toBe('playing');
+ await start(page);const d=await diag(page);expect(d.version).toBe('0.8.2');expect(d.tanks).toBe(50);expect(d.growth).toBe('attributes');await page.locator('#skills').click();await expect(page.locator('#attributePanel')).toBeVisible();await expect(page.locator('[data-skill]')).toHaveCount(0);await expect(page.locator('[data-attribute=health]')).toBeDisabled();expect((await diag(page)).mode).toBe('playing');
  await page.locator('#attributeClose').click();await page.locator('#pause').click();await page.getByRole('button',{name:'重新開始'}).click();expect((await diag(page)).player.spent).toBe(0);await expect(page.locator('#attributePanel')).toBeHidden();
 });
 test('M08.1 late 50-person attributes and mutations real browser load',async({page})=>{
@@ -263,4 +269,34 @@ test('M08.1 formal death settlement reports attributes rather than retired fusio
 test('M08.1 desktop pointer release over live panel cannot leave shooting stuck; movement resumes',async({page})=>{
  await page.goto('?scenario=attribute-test');await page.getByRole('button',{name:'進入戰場'}).click();await expect(page.locator('[data-mutation]')).toHaveCount(3);await page.locator('[data-mutation]').first().click();await page.locator('#confirmMutation').click();await page.locator('#skills').click();await page.locator('[data-attribute=health]').click();const before=await diag(page);await page.keyboard.down('KeyD');await page.waitForTimeout(200);await page.keyboard.up('KeyD');await expect.poll(async()=>(await diag(page)).player.x).toBeGreaterThan(before.player.x);
  await page.mouse.move(700,300);await page.mouse.down();await page.waitForTimeout(350);const b=(await page.locator('#attributePanel').boundingBox())!;await page.mouse.move(b.x+5,b.y+5);await page.mouse.up();const released=await diag(page);await page.waitForTimeout(550);expect((await diag(page)).player.skillStats.shots).toBe(released.player.skillStats.shots);
+});
+
+test('M08.1.1 touch anywhere in broad mobile control margins, rapid direction changes and center fire',async({browser})=>{
+ test.setTimeout(90000);
+ for(const [width,height] of [[390,844],[844,390]]){
+  const ctx=await browser.newContext({viewport:{width,height},isMobile:true,hasTouch:true,deviceScaleFactor:1}),page=await ctx.newPage();
+  await start(page,'?scenario=training');const cdp=await ctx.newCDPSession(page);
+  const left=(await page.locator('#leftPad').boundingBox())!,right=(await page.locator('#rightPad').boundingBox())!;
+  expect(left.width).toBeGreaterThan(140);expect(right.width).toBeGreaterThan(140);
+  const centerY=left.y+left.height/2,lx=left.x+left.width*.90,rx=right.x+right.width/2,ry=right.y+right.height/2;
+  const first=await diag(page);
+  await cdp.send('Input.dispatchTouchEvent',{type:'touchStart',touchPoints:[{x:lx,y:centerY,id:1}]});
+  await expect(page.locator('#leftPad')).toHaveClass(/engaged/);
+  await expect.poll(async()=>(await diag(page)).player.x,{timeout:5000}).toBeGreaterThan(first.player.x+18);
+  expect((await diag(page)).player.skillStats.shots).toBe(first.player.skillStats.shots);
+  // Add a second finger at the center of the attack area: fire in current direction.
+  await cdp.send('Input.dispatchTouchEvent',{type:'touchStart',touchPoints:[{x:lx,y:centerY,id:1},{x:rx,y:ry,id:2}]});
+  await expect(page.locator('#rightPad')).toHaveClass(/engaged/);
+  await expect.poll(async()=>(await diag(page)).player.skillStats.shots,{timeout:5000}).toBeGreaterThan(first.player.skillStats.shots);
+  // Reverse the movement thumb without lifting. Both contacts are still active.
+  const reverse=await diag(page);
+  await cdp.send('Input.dispatchTouchEvent',{type:'touchMove',touchPoints:[{x:left.x+left.width*.10,y:centerY,id:1},{x:rx+right.width*.34,y:ry,id:2}]});
+  await expect.poll(async()=>(await diag(page)).player.x,{timeout:6000}).toBeLessThan(reverse.player.x-8);
+  await page.screenshot({path:'test-results/m082-touch-'+width+'.png'});
+  await cdp.send('Input.dispatchTouchEvent',{type:'touchCancel',touchPoints:[]});
+  await expect(page.locator('#leftPad')).not.toHaveClass(/engaged/);await expect(page.locator('#rightPad')).not.toHaveClass(/engaged/);
+  await page.waitForTimeout(800);const stopped=await diag(page);await page.waitForTimeout(500);const now=await diag(page);
+  expect(Math.abs(now.player.x-stopped.player.x)).toBeLessThan(5);expect(now.player.skillStats.shots).toBe(stopped.player.skillStats.shots);
+  await ctx.close();
+ }
 });

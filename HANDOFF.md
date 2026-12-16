@@ -1,4 +1,8 @@
 # CORE EVOLUTION 開發交接
+2026-12-16（台灣）｜M08.1.1 v0.8.2
+- 基準 main 82147376467d0ab01d6ab2b6a9e0107e49464b67。新增屬性基礎數值目前→下一級、作用及成功回饋（src/ui/attribute-preview.ts、attribute-panel.ts）；擴大左右觸控區（controls.ts、touch-vector.ts、style.css、index.html）。不改戰鬥平衡、成長規則或里程碑 M09。
+- 規格與測試：全部25形態預覽對照真實購買、6px死區及30px滿幅、直橫向雙指和中心開火／取消、UI隔離；最終以 main CI 結果發布。真機操作感仍待玩家驗收。
+
 2026-12-16（台灣）｜M08.1 v0.8.1
 - GitHub: Lucypigr/Diep-gg，main；正式 https://lucypigr.github.io/Diep-gg/
 - 基準 M08 c66717055084acae8af65f5613ea41f8a873fb56。新版 World 預設 attributes，舊技能相關測試顯式 legacy；八屬性參數 src/core/attributes.ts，UI src/ui/attribute-panel.ts。

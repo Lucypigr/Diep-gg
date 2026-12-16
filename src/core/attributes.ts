@@ -19,6 +19,8 @@ export const emptyAttributes=():AttributeLevels=>({health:0,recovery:0,impact:0,
 export const attributeSpent=(p:Progress)=>ATTRIBUTES.reduce((n,a)=>n+p.attributes[a.id],0);
 export const rank=(p:Progress,id:AttributeId)=>p.growth==='attributes'?p.attributes[id]:0;
 export const multiplier=(p:Progress,id:AttributeId)=>1+rank(p,id)*ATTRIBUTE_MAP.get(id)!.step;
+export const recoveryPerSecond=(p:Progress,maxHp:number)=>maxHp*ATTRIBUTE_MAP.get('recovery')!.step*rank(p,'recovery');
+export const impactBase=(p:Progress,nativeRam:number)=>nativeRam?nativeRam*multiplier(p,'impact'):rank(p,'impact')*1.5;
 export function canInvest(p:Progress,id:string):id is AttributeId{return p.growth==='attributes'&&ATTRIBUTE_MAP.has(id as AttributeId)&&p.points>=1&&p.attributes[id as AttributeId]<ATTRIBUTE_CAP&&attributeSpent(p)<ATTRIBUTE_BUDGET&&p.skills.size===0;}
 export function invest(p:Progress,id:string){if(!canInvest(p,id))return false;p.attributes[id]++;p.points--;return true;}
 export function applyAttributes(p:Progress,s:Stats){if(p.growth!=='attributes')return s;s.maxHp*=multiplier(p,'health');s.damage*=multiplier(p,'damage');s.interval/=multiplier(p,'rate');s.bulletSpeed*=multiplier(p,'velocity');s.pierce+=rank(p,'penetration');s.speed*=multiplier(p,'mobility');return s;}
