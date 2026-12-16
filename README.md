@@ -1,6 +1,8 @@
 # 鋼核進化 CORE EVOLUTION
 v0.8.2 · M08.1 手機觸控與強化說明精修
 
+正式發布 [05b1876](https://github.com/Lucypigr/Diep-gg/commit/05b18760f361c3bd325b8024db2df996520f308e)：[main Actions](https://github.com/Lucypigr/Diep-gg/actions/runs/49767978347) 452 Vitest＋34 Playwright，共486項全數通過，Pages部署成功。正式站已核對 v0.8.2、50/50、屬性面板八項目前→下一級數值與效果說明。iPhone真機操作感仍待玩家實測。
+
 M08.1 驗證分支 [2a39bef](https://github.com/Lucypigr/Diep-gg/commit/2a39bef5349657a49b8c6c391e3efd53ee999b4c) 已通過 [Actions](https://github.com/Lucypigr/Diep-gg/actions/runs/49724837333)：424 Vitest＋33 Playwright，共457項；五種子3926次合法屬性強化、734次合法變異選擇。[手機截圖與統計](https://github.com/Lucypigr/Diep-gg/actions/runs/49724837333/artifacts/16965639374)。同runner高畫質正常戰局12.43→12.41 FPS（SwiftShader，非iPhone真機）。正式發布 [0179c8c](https://github.com/Lucypigr/Diep-gg/commit/0179c8c363a332012ff3658e22568bcfc377d356)：[main Actions](https://github.com/Lucypigr/Diep-gg/actions/runs/49727439221) 424＋33項全部通過，Pages 部署成功，線上確認 v0.8.1、50/50、八項屬性面板展開收合及戰局不中斷。main 同 runner 正常高畫質10.46→10.63 FPS，效能模式17.86 FPS；非真機。
 
 上一版 M08 v0.8.0 已正式發布（2026-12-16 台灣）；[main 驗證及部署](https://github.com/Lucypigr/Diep-gg/actions/runs/49617566844)，兩輪各 357 Vitest＋28 Playwright（385 項）均通過，正式入口 50/50 和 AI 觀摩已驗證。iPhone 真機效能待測。
