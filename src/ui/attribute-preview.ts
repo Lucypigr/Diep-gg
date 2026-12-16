@@ -12,10 +12,10 @@ export function attributePreview(t:Tank,id:AttributeId){
  const before=t.stats,after=mutationStats(t,classStats(next,t.job));
  let a=0,b=0,unit='',detail='',digits=1;
  switch(id){
-  case 'health':a=before.maxHp;b=after.maxHp;unit=' HP';detail='增加血量上限，維持生命比例';break;
-  case 'recovery':a=recoveryPerSecond(p,before.maxHp);b=recoveryPerSecond(next,after.maxHp);unit=' HP/秒';detail='停火且未受傷 5 秒後恢復';digits=2;break;
+  case 'health':a=before.maxHp;b=after.maxHp;unit=' HP';detail='增加血量上限，維持比例';break;
+  case 'recovery':a=recoveryPerSecond(p,before.maxHp);b=recoveryPerSecond(next,after.maxHp);unit=' HP/秒';detail='停火且未受傷5秒後恢復';digits=2;break;
   case 'impact':a=impactBase(p,j.ram);b=impactBase(next,j.ram);unit=' 傷害';detail='高速撞擊傷害，依速度結算';break;
-  case 'damage':a=before.damage;b=after.damage;unit=' 傷害';detail='主武器基礎傷害／召喚物傷害';digits=2;break;
+  case 'damage':a=before.damage;b=after.damage;unit=' 傷害';detail='主武器及召喚物傷害';digits=2;break;
   case 'rate':a=before.interval;b=after.interval;unit=' 秒';detail='縮短裝填，召喚物也加快';digits=3;break;
   case 'velocity':
    if((j.weapon==='beam'||j.weapon==='pulse')&&j.charge){a=j.charge*j.base.bulletSpeed/before.bulletSpeed;b=j.charge*j.base.bulletSpeed/after.bulletSpeed;unit=' 秒';detail='縮短能量武器蓄力時間';digits=3;}

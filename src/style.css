@@ -110,3 +110,10 @@
  .attribute-panel{bottom:max(96px,calc(env(safe-area-inset-bottom) + 90px));max-height:calc(100dvh - 140px)}
  .attribute-row{min-height:49px}.attribute-info{gap:1px}
 }
+@media(max-height:540px) and (orientation:landscape){
+ .attribute-head-wrap{padding-top:4px;padding-bottom:0}
+ .attribute-head{margin-bottom:1px}.attribute-head button{padding:3px 5px}
+ .attribute-feedback{margin-bottom:2px;min-height:11px;line-height:1.1}
+ .attribute-row{min-height:45px}.attribute-title{line-height:1.05}
+ .attribute-info .attribute-detail{line-height:1.1}
+}
