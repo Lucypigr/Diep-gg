@@ -1,7 +1,7 @@
 # 鋼核進化 CORE EVOLUTION
 v0.8.1 · M08.1 基礎升級與成長流程重製
 
-M08.1 驗證分支 [2a39bef](https://github.com/Lucypigr/Diep-gg/commit/2a39bef5349657a49b8c6c391e3efd53ee999b4c) 已通過 [Actions](https://github.com/Lucypigr/Diep-gg/actions/runs/49724837333)：424 Vitest＋33 Playwright，共457項；五種子3926次合法屬性強化、734次合法變異選擇。[手機截圖與統計](https://github.com/Lucypigr/Diep-gg/actions/runs/49724837333/artifacts/16965639374)。同runner高畫質正常戰局12.43→12.41 FPS（SwiftShader，非iPhone真機）。main 依既有驗證後部署流程發布。
+M08.1 驗證分支 [2a39bef](https://github.com/Lucypigr/Diep-gg/commit/2a39bef5349657a49b8c6c391e3efd53ee999b4c) 已通過 [Actions](https://github.com/Lucypigr/Diep-gg/actions/runs/49724837333)：424 Vitest＋33 Playwright，共457項；五種子3926次合法屬性強化、734次合法變異選擇。[手機截圖與統計](https://github.com/Lucypigr/Diep-gg/actions/runs/49724837333/artifacts/16965639374)。同runner高畫質正常戰局12.43→12.41 FPS（SwiftShader，非iPhone真機）。正式發布 [0179c8c](https://github.com/Lucypigr/Diep-gg/commit/0179c8c363a332012ff3658e22568bcfc377d356)：[main Actions](https://github.com/Lucypigr/Diep-gg/actions/runs/49727439221) 424＋33項全部通過，Pages 部署成功，線上確認 v0.8.1、50/50、八項屬性面板展開收合及戰局不中斷。main 同 runner 正常高畫質10.46→10.63 FPS，效能模式17.86 FPS；非真機。
 
 上一版 M08 v0.8.0 已正式發布（2026-12-16 台灣）；[main 驗證及部署](https://github.com/Lucypigr/Diep-gg/actions/runs/49617566844)，兩輪各 357 Vitest＋28 Playwright（385 項）均通過，正式入口 50/50 和 AI 觀摩已驗證。iPhone 真機效能待測。
 
@@ -14,7 +14,7 @@ M08.1 驗證分支 [2a39bef](https://github.com/Lucypigr/Diep-gg/commit/2a39bef5
 - Lv.8 選擇8種基礎職業；Lv.22 選擇該分支2種進階職業。免費進化，保留屬性、變異、當前生命比例及有效冷卻。按「屬性配點」展開，單點 + 即時強化，不暫停、不需確認，點數可保留。
 - Lv.5、10、15、20、25、30、35、40 各一次三選一，最多8種不同變異，不消耗屬性點。跨級先按實際門檻順序處理進化與變異；按狀態欄「變異」查看本局能力。AI使用同樣三選一規則。
 - AI：原16種構築方向、八個性及五難度，改為八屬性權重配點，仍依職業、變異、近期戰鬥及觀察調整。正式模式不搜尋舊融合天賦；保留有限感知及戰術反制。結算顯示屬性、變異及戰績。
-- AI構築觀摩：主選單「AI構築觀摩」或 `?scenario=ai-build-demo&diagnostics=1`，隔離五種合法高等構築交戰。FPS診斷顯示附近可見AI、規劃與反制可信度。正常入口不顯示對手的隱藏構築。
+- AI構築觀摩：主選單「舊構築反制觀摩」或 `?scenario=ai-build-demo&diagnostics=1`，隔離五種合法高等構築交戰。FPS診斷顯示附近可見AI、規劃與反制可信度。正常入口不顯示對手的隱藏構築。
 - 變異測試場：主選單「變異測試場」或 `?scenario=mutation-lab`，選擇職業後點「變異」，可檢視32種變異、加入單項測試或載入六套合法技能構築。時空回溯加入既有共用能力鍵。隔離壓力：`?scenario=mutation-stress&seed=7291`；跨門檻驗證：`?scenario=mutation-test`。
 - 舊技能相容測試場：主選單「舊技能相容測試場」或 `?scenario=skill-lab`，提供39點、十二套合法構築（M05六套＋M06六套）與固定／移動目標；不影響正式戰局。`?scenario=skill-stress` 是50人混合技能壓力情境，測試機淘汰後仍持續量測其他存活 AI（僅隔離診斷，不改正式死亡流程）。
 - 職業測試場：主選單「職業測試場」或 `?scenario=job-lab`，可切換全部 25 種形態、測試目標與障礙，不計正式戰績。`?scenario=profession-stress` 為 50 輛混合形態合法投射物及能力密集負載；`?scenario=evolution-test` 為隔離的大 XP 碎片進化測試。
