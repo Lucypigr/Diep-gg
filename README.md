@@ -1,5 +1,11 @@
 # 鋼核進化 CORE EVOLUTION
-v0.8.2 · M08.1 手機觸控與強化說明精修
+v0.9.0 · M09 動態戰場與特殊資源
+
+### M09 動態戰場
+- 外圍保留初期基礎採集，內圈高價值爭奪；4800×4800、原有障礙與通道不變。特殊資源：黃金能源250 XP（限時）、游離核心150 XP（移動）、防禦晶簇350 XP（預警反擊）、巨型古代核心1000 XP（中立範圍及彈道攻擊，擊毀者另+10分）。全部須接觸實體掉落才獲得經驗。
+- 六種事件：能源風暴、古代核心啟動、資源枯竭、重力異常、軍械補給、霸主懸賞。2分鐘後首次預告12秒，其後約2～3分鐘一次；HUD與雷達顯示區域及剩餘時間。補給接觸即獲24秒暫時強化；懸賞僅公開領先者大致區域，合規淘汰+15分。
+- 事件隔離驗收（7名參賽者）：`?scenario=event-demo&event=core&seed=7291`，event可用 storm/core/drought/gravity/supply/bounty；`?scenario=event-stress&event=core&seed=7291` 為獨立50人事件壓力測試。兩者不改正式入口或戰績。正常模式不預先跳時間。
+- 正式入口仍為新版八屬性、左右觸控、50人、25形態、32變異，舊技能只在隔離相容模式。
 
 正式發布 [05b1876](https://github.com/Lucypigr/Diep-gg/commit/05b18760f361c3bd325b8024db2df996520f308e)：[main Actions](https://github.com/Lucypigr/Diep-gg/actions/runs/49767978347) 452 Vitest＋34 Playwright，共486項全數通過，Pages部署成功。正式站已核對 v0.8.2、50/50、屬性面板八項目前→下一級數值與效果說明。iPhone真機操作感仍待玩家實測。
 

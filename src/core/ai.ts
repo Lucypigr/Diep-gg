@@ -1,5 +1,5 @@
 import {rank} from './attributes';
-import {dist2,clamp,OBSTACLES,zoneAt,RESOURCES,randomSeed,type Vec} from './config';
+import {dist2,clamp,OBSTACLES,zoneAt,ALL_RESOURCES,randomSeed,type Vec} from './config';
 import type {Tank,World} from './world';
 import type {Command} from './input';
 import {job} from './jobs';
@@ -9,6 +9,7 @@ import {shieldCapacity,spreadFactor} from './skill-combat';
 import {visibleTo} from './combat';
 import {rewindReady} from './mutations';
 import {advancedReady,type ActiveSkill} from './advanced-skills';
+import {eventIntent,type PublicEvent} from './battlefield';
 import type {Bullet} from './spatial';
 
 export const DIFFICULTIES=['novice','normal','skilled','expert','legend'] as const;
@@ -49,8 +50,8 @@ type Seen={id:number,x:number,y:number,vx:number,vy:number,r:number,hp:number,at
 type Rock={id:number,x:number,y:number,r:number,hp:number,type:number};
 type Drop={id:number,x:number,y:number,xp:number};
 type Threat={serial:number,x:number,y:number,vx:number,vy:number,r:number,life:number};
-export type Observation={at:number,enemies:Seen[],rocks:Rock[],loot:Drop[],bullets:Threat[],lastHit:Vec|null,lastDamageBy:number|null,lastDamageAt:number,cues?:Cue[],hazards?:Hazard[],summons?:VisibleSummon[]};
-type Action='explore'|'harvest'|'loot'|'fight'|'chase'|'retreat'|'dodge'|'cover'|'unstuck'|'steal';
+export type Observation={at:number,enemies:Seen[],rocks:Rock[],loot:Drop[],bullets:Threat[],lastHit:Vec|null,lastDamageBy:number|null,lastDamageAt:number,cues?:Cue[],hazards?:Hazard[],summons?:VisibleSummon[],publicEvent?:PublicEvent|null};
+type Action='explore'|'harvest'|'loot'|'fight'|'chase'|'retreat'|'dodge'|'cover'|'unstuck'|'steal'|'eventSeek'|'eventAvoid';
 type Decision={command:Command,action:Action,targetId:number|null,aimPoint?:Vec,escape?:Vec,evade?:{serial:number,until:number}};
 export type Brain={build:BuildState,intel:Intel,difficulty:Difficulty,personality:Personality,home:Vec,observation:Observation|null,pending:Observation|null,due:number,delay:number,seen:Map<number,Seen>,lastHit:Vec|null,actionSince:number,decisionAt:number,aimPoint?:Vec,escape?:Vec,queries:number,decisions:number,decisionMs:number,tacticalMs:number,stuckEvents:number,shots:number,hits:number,dodgeAttempts:number,dodgeSuccess:number,evades:Map<number,{until:number,hit:boolean}>,actions:Record<string,number>,deathTime:number|null};
 export function createBrain(p:Vec,difficulty:Difficulty='normal',personality:Personality='tactician'):Brain{
@@ -102,7 +103,8 @@ export function observe(t:Tank,w:World):Observation{
  // Only copied values are passed to tactics; subsequent hidden motion cannot mutate them.
  const rocks=closest(t,w.nearRocks(t.x,t.y,RESOURCE_RANGE),RESOURCE_RANGE,10,r=>r.hp>0&&lineClear(t,r,5)).map(r=>({id:r.id,x:r.x,y:r.y,r:r.r,hp:r.hp,type:r.type}));
  const loot=closest(t,w.nearLoot(t.x,t.y,650),650,8,l=>lineClear(t,l)).map(l=>({id:l.id,x:l.x,y:l.y,xp:l.xp}));
- return {at,enemies,rocks,loot,bullets:bullets.map(b=>({serial:b.serial,x:b.x,y:b.y,vx:b.vx,vy:b.vy,r:b.r,life:b.life})),lastHit:brain.lastHit&&at-t.lastDamageAt<2?{...brain.lastHit}:null,lastDamageBy:t.lastDamageBy,lastDamageAt:t.lastDamageAt,cues,hazards,summons};
+ if(w.battlefield.specials.size)hazards.push(...w.battlefield.warnings(t,sense));
+ return {publicEvent:w.battlefield.info,at,enemies,rocks,loot,bullets:bullets.map(b=>({serial:b.serial,x:b.x,y:b.y,vx:b.vx,vy:b.vy,r:b.r,life:b.life})),lastHit:brain.lastHit&&at-t.lastDamageAt<2?{...brain.lastHit}:null,lastDamageBy:t.lastDamageBy,lastDamageAt:t.lastDamageAt,cues,hazards,summons};
 }
 export function intercept(origin:Vec,target:Vec,velocity:Vec,speed:number,range:number):Vec|null{
  const x=target.x-origin.x,y=target.y-origin.y,a=velocity.x**2+velocity.y**2-speed**2,b=2*(x*velocity.x+y*velocity.y),c=x*x+y*y;
@@ -141,9 +143,9 @@ function tactical(t:Tank,w:World,o:Observation):Decision{
  const ownOptimal=preferred+(j.family==='sniper'||style==='sniper'||style==='ambush'?55:style==='charge'&&(j.ram>0||(t.progress.skills.has('impact')||rank(t.progress,'impact')>0))?-60:style==='summon'?20:style==='control'?-35:0);
  const enemies=o.enemies.map(e=>({...e,x:e.x+e.vx*Math.min(age,.25)*p.lead,y:e.y+e.vy*Math.min(age,.25)*p.lead}));
  const near=enemies.filter(e=>dist2(t,e)<360**2),threat=enemies[0],loot=o.loot[0],zone=zoneAt(t,w.size);
- const rock=o.rocks.reduce<Rock|undefined>((best,r)=>!best||RESOURCES[r.type].xp/(80+Math.sqrt(dist2(t,r))+r.hp*4)>RESOURCES[best.type].xp/(80+Math.sqrt(dist2(t,best))+best.hp*4)?r:best,undefined);
+ const rock=o.rocks.reduce<Rock|undefined>((best,r)=>!best||ALL_RESOURCES[r.type].xp/(80+Math.sqrt(dist2(t,r))+r.hp*4)>ALL_RESOURCES[best.type].xp/(80+Math.sqrt(dist2(t,best))+best.hp*4)?r:best,undefined);
  const fightTarget=enemies.reduce<Seen|undefined>((best,e)=>{
-  const score=(v:Seen)=>(1-v.hp)*weights.weak+.55*(1-Math.sqrt(dist2(t,v))/SENSE_RANGE)+(v.recentFight&&b.personality==='opportunist'?.45:0)+(b.personality==='territorial'&&dist2(v,b.home)<450**2?.35:0);
+  const score=(v:Seen)=>(o.publicEvent?.kind==='bounty'&&o.publicEvent.phase==='active'&&o.publicEvent.targetId===v.id&&hp>.7&&b.personality==='predator'?.32:0)+(1-v.hp)*weights.weak+.55*(1-Math.sqrt(dist2(t,v))/SENSE_RANGE)+(v.recentFight&&b.personality==='opportunist'?.45:0)+(b.personality==='territorial'&&dist2(v,b.home)<450**2?.35:0);
   return !best||score(e)>score(best)?e:best;
  },undefined);
  const d=fightTarget?Math.sqrt(dist2(t,fightTarget)):Infinity,td=threat?Math.sqrt(dist2(t,threat)):Infinity;
@@ -151,7 +153,8 @@ function tactical(t:Tank,w:World,o:Observation):Decision{
  if(w.time-b.build.lastAdapt>=15&&b.difficulty!=='novice')periodicAdapt(t,w.time,counter.feature??'combat');
  const ownRisk=1+Math.min(.22,b.build.feedback.nearHurt/200)+Number(t.mutation.owned.has('glass'))*.18;
  const options:{action:Action,value:number,target?:Vec&{id?:number}}[]=[{action:'explore',value:.16,target:t.goal}];
- if(rock)options.push({action:'harvest',value:(.83+RESOURCES[rock.type].xp/400)*weights.farm,target:rock});
+ if(rock)options.push({action:'harvest',value:(.83+Math.min(.85,ALL_RESOURCES[rock.type].xp/400))*weights.farm*(rock.type===6&&hp<.65?.38:rock.type===5&&hp<.48?.55:1),target:rock});
+ const event=eventIntent(t,o.publicEvent??null,near.length,w.time,w.size,style);if(event)options.push(event);
  if(loot)options.push({action:near.length?'steal':'loot',value:(1.12+Math.min(.38,loot.xp/260)-Math.sqrt(dist2(t,loot))/900)*weights.loot,target:loot});
  if(fightTarget){
   const opportunity=(1-fightTarget.hp)*.65*weights.weak+(fightTarget.recentFight&&b.personality==='opportunist'?.62:0);
@@ -170,6 +173,12 @@ function tactical(t:Tank,w:World,o:Observation):Decision{
  let best=options[0];for(const v of options){const boost=v.action===t.action&&w.time-b.actionSince<.8?.20:0;if(v.value+boost>best.value+(best.action===t.action&&w.time-b.actionSince<.8?.20:0))best=v;}
  recordCounter(t,'unknown',0,null);
  let action=best.action,target=best.target,desired=polar(angle(t,target??t.goal)),aim=t.aim,aimPoint:Vec|undefined,fire=false;
+ if((action==='eventSeek'||action==='eventAvoid')&&target&&o.publicEvent){
+  w.battlefield.intention(o.publicEvent.id,t,action==='eventAvoid');
+  if(action==='eventAvoid'){desired=polar(angle(target,t));if(threat){aim=angle(t,threat);fire=td<160&&lineClear(t,threat);}}
+  else if(o.publicEvent.kind==='core'&&rock?.type===6){aim=angle(t,rock);aimPoint=rock;fire=dist2(t,rock)<t.stats.range**2;if(dist2(t,rock)<Math.max(230,t.stats.range*.52)**2)desired=polar(angle(rock,t));}
+  else if(o.publicEvent.kind==='bounty'&&fightTarget&&fightTarget.id===o.publicEvent.targetId){target=fightTarget;desired=polar(angle(t,fightTarget));action='chase';}
+ }
  if(action==='explore'){
   const remembered=[...b.seen.values()].filter(e=>w.time-e.at<=MEMORY_SECONDS&&!o.enemies.some(v=>v.id===e.id)).sort((a,c)=>c.at-a.at)[0];
   if(remembered&&hp>.7&&!rock&&!loot&&weights.fight>1.01){target=remembered;action='chase';desired=polar(angle(t,remembered));}
@@ -221,7 +230,7 @@ function tactical(t:Tank,w:World,o:Observation):Decision{
   if(choice!==move){move=choice;action='dodge';escape={x:t.x+move.x*120,y:t.y+move.y*120};evade={serial:critical.serial,until:w.time+Math.min(.65,critical.life)};}
  }
  if(!escape&&(action==='cover'||action==='retreat'||action==='unstuck'))escape={x:t.x+move.x*120,y:t.y+move.y*120};
- const inCombat=action==='fight'||action==='chase',inDanger=action==='retreat'||action==='dodge'||action==='cover';
+ const inCombat=action==='fight'||action==='chase',inDanger=action==='retreat'||action==='dodge'||action==='cover'||action==='eventAvoid';
  const canUse=j.ability==='dash'?t.native.dash<=0&&t.advanced.dash<=0&&(t.native.charges>0||w.combat.mutations.boostAvailable(t)):t.native.cooldown<=0;
  const safeDash=(a:number,dis:number)=>{const q={x:t.x+Math.cos(a)*dis,y:t.y+Math.sin(a)*dis};return q.x>t.r&&q.y>t.r&&q.x<w.size-t.r&&q.y<w.size-t.r&&lineClear(t,q,t.r);};
  const aggressive=hp>.50&&near.length<3&&(!counter.shield||style==='charge'||j.ram>0||t.progress.skills.has('kineticNuke'))&&safeDash(aim,Math.min(170,d));

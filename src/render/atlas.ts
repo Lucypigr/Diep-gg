@@ -1,6 +1,6 @@
 import Phaser from 'phaser';
 import {JOBS,type Job} from '../core/jobs';
-import {RESOURCES,ZONES} from '../core/config';
+import {RESOURCES,ALL_RESOURCES,ZONES} from '../core/config';
 export const ATLAS='core-arena-atlas';
 export const COLORS=[0x69f2ce,0xe18f63,0xffc76e,0xaa9bda,0x79afd9,0xdc899a] as const;
 export const colorIndex=(id:number,player:boolean)=>player?0:1+id%5;
@@ -52,7 +52,7 @@ export function makeAtlas(scene:Phaser.Scene){
  let x=2,y=2,row=0;
  const frame=(name:string,w:number,h:number,fn:Painter)=>{if(x+w+2>1024){x=2;y+=row+4;row=0;}if(y+h+2>1024)throw new Error('Arena atlas capacity');tex.add(name,0,x,y,w,h);ctx.save();ctx.translate(x+w/2,y+h/2);fn(ctx);ctx.restore();x+=w+4;row=Math.max(row,h);};
  frame('white',4,4,c=>{c.fillStyle='white';c.fillRect(-2,-2,4,4);});
- for(const color of new Set([...ZONES.map(z=>z.color),...COLORS,...RESOURCES.map(r=>r.color),0x84594c,0x091014]))frame('solid'+color,4,4,c=>{c.fillStyle=hex(color);c.fillRect(-2,-2,4,4);});
+ for(const color of new Set([...ZONES.map(z=>z.color),...COLORS,...ALL_RESOURCES.map(r=>r.color),0x84594c,0x091014]))frame('solid'+color,4,4,c=>{c.fillStyle=hex(color);c.fillRect(-2,-2,4,4);});
  frame('shadow',64,54,c=>{c.fillStyle='rgba(0,0,0,.35)';c.beginPath();c.ellipse(0,0,28.5,23.5,0,0,Math.PI*2);c.fill();});
  frame('player-ring',76,76,c=>strokeCircle(c,0,0,34,hex(COLORS[0]),1,.5));
  frame('spawn-ring',208,208,c=>strokeCircle(c,0,0,100,hex(COLORS[0]),2,.6));
@@ -75,6 +75,16 @@ export function makeAtlas(scene:Phaser.Scene){
   frame('rock'+i,sz,sz,g=>{circle(g,0,0,r.r+8,color,.10);const pts=[];for(let k=0;k<[4,6,8][i];k++){const a=k*Math.PI*2/[4,6,8][i]+Math.PI/4;pts.push([Math.cos(a)*r.r,Math.sin(a)*r.r]);}g.globalAlpha=.35;polygon(g,pts,color);g.globalAlpha=1;g.beginPath();pts.forEach(([x,y],k)=>k?g.lineTo(x,y):g.moveTo(x,y));g.closePath();g.strokeStyle=color;g.lineWidth=2;g.stroke();circle(g,0,0,4+i*2,color,.8);});
   frame('loot'+i,44,44,g=>{circle(g,0,0,19,color,.18);polygon(g,[[0,-7],[7,0],[0,7],[-7,0]],color);});
  }
+ // Four original machine silhouettes; reuse the same atlas and pooled sprites.
+ for(let i=3;i<ALL_RESOURCES.length;i++){
+  const r=ALL_RESOURCES[i],color=hex(r.color);
+  frame('rock'+i,64,64,g=>{circle(g,0,0,30,color,.12);if(i===3){polygon(g,[[0,-27],[21,-14],[21,14],[0,27],[-21,14],[-21,-14]],'#634820',color);polygon(g,[[0,-17],[11,0],[0,17],[-11,0]],color,'#fff1a6');}
+   else if(i===4){strokeCircle(g,0,0,22,color,3);for(let k=0;k<3;k++){g.save();g.rotate(k*2*Math.PI/3);polygon(g,[[6,-8],[26,-6],[30,0],[26,6],[6,8]],'#255765',color);g.restore();}circle(g,0,0,9,color);}
+   else if(i===5){for(let k=0;k<5;k++){g.save();g.rotate(k*2*Math.PI/5);polygon(g,[[-7,0],[-12,-22],[0,-29],[12,-22],[7,0]],'#572a44',color);g.restore();}strokeCircle(g,0,0,16,color,3);circle(g,0,0,8,'#fff0e8');}
+   else{for(let k=0;k<8;k++){g.save();g.rotate(k*Math.PI/4);rounded(g,15,-6,15,12,2,'#665072');g.fillStyle=color;g.fillRect(24,-4,5,8);g.restore();}circle(g,0,0,23,'#30253d');strokeCircle(g,0,0,22,color,2);strokeCircle(g,0,0,15,'#dfccff',2);polygon(g,[[0,-13],[13,0],[0,13],[-13,0]],color,'#fff');}});
+  frame('loot'+i,44,44,g=>{circle(g,0,0,19,color,.22);polygon(g,[[0,-11],[11,0],[0,11],[-11,0]],color,'#fff');});
+ }
+ frame('supply',48,48,g=>{rounded(g,-20,-16,40,32,5,'#204b42');strokeCircle(g,0,0,20,'#7cf9c1',2);g.fillStyle='#adffda';g.fillRect(-4,-12,8,24);g.fillRect(-12,-4,24,8);});
  frame('fx-ring',80,80,g=>{strokeCircle(g,0,0,37,'white',2);strokeCircle(g,0,0,30,'white',1,.45);});
  frame('fx-field',80,80,g=>{circle(g,0,0,38,'white',.23);strokeCircle(g,0,0,37,'white',2,.60);});
  frame('fx-line',40,12,g=>{rounded(g,-20,-5,40,10,3,'white');});

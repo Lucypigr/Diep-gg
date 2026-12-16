@@ -16,3 +16,12 @@ export const dist2=(a:Vec,b:Vec)=>(a.x-b.x)**2+(a.y-b.y)**2;
 export const clamp=(v:number,a:number,b:number)=>Math.min(b,Math.max(a,v));
 export function zoneAt(p:Vec,size=CONFIG.size){const edge=Math.min(p.x,p.y,size-p.x,size-p.y)/size;return edge>=ZONES[3].edge?3:edge>=ZONES[2].edge?2:edge>=ZONES[1].edge?1:0;}
 export function randomSeed(seed:number){let n=seed>>>0;return ()=>{n=(Math.imul(n,1664525)+1013904223)>>>0;return n/4294967296}}
+
+// M09: special objects are not part of normal resource respawn tables.
+export const SPECIAL_RESOURCES=[
+ {name:'黃金能源',xp:250,hp:135,r:26,color:0xffdd65},
+ {name:'游離核心',xp:150,hp:82,r:22,color:0x78f4ff},
+ {name:'防禦晶簇',xp:350,hp:240,r:34,color:0xf493a8},
+ {name:'巨型古代核心',xp:1000,hp:2000,r:56,color:0xefb5ff},
+] as const;
+export const ALL_RESOURCES=[...RESOURCES,...SPECIAL_RESOURCES] as const;

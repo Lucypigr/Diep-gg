@@ -1,4 +1,10 @@
 # CORE EVOLUTION 開發交接
+2026-12-16（台灣）｜M09 v0.9.0
+- 基準 main 8e005051f631ebf19c40e3071fc282a47b0546f8，遊戲發布基準05b18760f361c3bd325b8024db2df996520f308e。
+- src/core/battlefield.ts：四特殊、六事件、合法掉落／計分、補給、AI公開事件決策與記錄；World與Combat接線，src/render及main支援圖集、預警、雷達／HUD。正式模式八屬性與左右觸控保持，舊技能不恢復。
+- tests/battlefield.test.ts、tests/attributes.test.ts、e2e/game.spec.ts；五種子報告 reports/m09-five-seeds.json，CI以v0.8.2遊戲SHA配對效能。隔離event-demo僅7人、event-stress實際50人；正式50人不更動。
+- 等完整驗證及部署，iPhone真機待測。Notion尚未指定本專案專屬頁面。M10未開始。
+
 2026-12-16（台灣）｜M08.1.1 v0.8.2
 - 基準 main 82147376467d0ab01d6ab2b6a9e0107e49464b67。新增屬性基礎數值目前→下一級、作用及成功回饋（src/ui/attribute-preview.ts、attribute-panel.ts）；擴大左右觸控區（controls.ts、touch-vector.ts、style.css、index.html）。不改戰鬥平衡、成長規則或里程碑 M09。
 - 規格與測試：全部25形態預覽對照真實購買、6px死區及30px滿幅、直橫向雙指和中心開火／取消、UI隔離。

@@ -1,6 +1,7 @@
 import {mutated,unstableActive} from '../core/mutations';
 import Phaser from 'phaser';
-import {OBSTACLES,RESOURCES,ZONES} from '../core/config';
+import {OBSTACLES,ALL_RESOURCES,ZONES} from '../core/config';
+import {EVENT_DEFS,BATTLEFIELD} from '../core/battlefield';
 import {job} from '../core/jobs';
 import {shieldCapacity} from '../core/skill-combat';
 import {visibleTo} from '../core/combat';
@@ -33,6 +34,7 @@ export class ArenaRenderer{
  private pools:SpritePool[];
  private zones:SpritePool;private boundaries:SpritePool;private terrain:SpritePool;private rocks:SpritePool;private loot:SpritePool;private tails:SpritePool;private bullets:SpritePool;private shadow:SpritePool;private bodies:SpritePool;private turrets:SpritePool;private bars:SpritePool;private effects:SpritePool;
  private grid:Phaser.GameObjects.TileSprite;
+ private specialLabels:Phaser.GameObjects.Text[]=[];private specialUsed=0;
  private labels=new Map<number,Phaser.GameObjects.Text>();
  private visibleLabels=new Set<number>();private nextLabels=new Set<number>();
  private nearbyR:Target[]=[];private nearbyT:Tank[]=[];
@@ -54,10 +56,11 @@ export class ArenaRenderer{
   this.bars.take('solid'+0x091014,x,y,w,h);const fill=w*Math.max(0,Math.min(1,ratio));if(fill>0)this.bars.take('solid'+color,x-w/2+fill/2,y,fill,h);
  }
  private label(t:Tank,x:number,y:number){let l=this.labels.get(t.id);if(!l){l=this.scene.add.text(x,y,t.name,{fontFamily:'system-ui, sans-serif',fontSize:'11px',color:'#d7e9e9',stroke:'#071016',strokeThickness:3}).setOrigin(.5,0).setDepth(2);this.labels.set(t.id,l);}l.setPosition(x,y+29).setVisible(true);this.nextLabels.add(t.id);}
- reset(){for(const p of this.pools)p.reset();for(const l of this.labels.values())l.setVisible(false);this.visibleLabels.clear();this.nextLabels.clear();this.redraws=0;}
+ private specialLabel(text:string,x:number,y:number){let l=this.specialLabels[this.specialUsed];if(!l){l=this.scene.add.text(x,y,text,{fontFamily:'system-ui,sans-serif',fontSize:'12px',color:'#ffe8ad',stroke:'#071016',strokeThickness:3}).setOrigin(.5,0).setDepth(2);this.specialLabels.push(l);}this.specialUsed++;if(l.text!==text)l.setText(text);l.setPosition(x,y).setVisible(true);}
+ reset(){for(const l of this.specialLabels)l.setVisible(false);this.specialUsed=0;for(const p of this.pools)p.reset();for(const l of this.labels.values())l.setVisible(false);this.visibleLabels.clear();this.nextLabels.clear();this.redraws=0;}
  draw(world:World,cameraX:number,cameraY:number,w:number,h:number,q:Quality,particles:ParticlePool){
   this.redraws++;this.w=w;this.h=h;this.ox=cameraX-w/2;this.oy=cameraY-h/2;const ox=this.ox,oy=this.oy,p=world.player;
-  for(const pool of this.pools)pool.begin();this.nextLabels.clear();this.visibleRocks=this.visibleTanks=this.visibleBullets=this.visibleLoot=0;
+  for(const pool of this.pools)pool.begin();this.nextLabels.clear();this.specialUsed=0;this.visibleRocks=this.visibleTanks=this.visibleBullets=this.visibleLoot=0;
   for(const z of ZONES){const m=z.edge*world.size,sz=world.size-2*m;this.box(this.zones,m-ox,m-oy,sz,sz,z.color,.10+z.edge*.35);if(z.edge>0)this.outline(m-ox,m-oy,sz,3,z.color,.85);}
   if(this.grid.width!==w||this.grid.height!==h)this.grid.setSize(w,h);
   if(q!==this.q){this.grid.setTexture(q==='high'?'core-grid-high':'core-grid-low');this.q=q;}
@@ -68,9 +71,15 @@ export class ArenaRenderer{
   // Query existing simulation spatial cells with reusable buffers. Newly
   // respawned rocks index on the next fixed step; no simulation changes.
   this.nearbyR.length=0;world.rockIndex.query(cameraX,cameraY,Math.max(w,h)/2+90,this.nearbyR);
-  for(const r of this.nearbyR)if(r.hp>0&&this.visible(r.x,r.y,r.r+8)){this.visibleRocks++;const x=r.x-ox,y=r.y-oy;this.rocks.take('rock'+r.type,x,y,undefined,undefined,r.flash?0xdfffff:0xffffff);if(r.hp<r.maxHp)this.bar(x,y-r.r-6,2*r.r,3,r.hp/r.maxHp,RESOURCES[r.type].color);}
+  for(const r of this.nearbyR)if(r.hp>0&&this.visible(r.x,r.y,r.r+8)){this.visibleRocks++;const x=r.x-ox,y=r.y-oy;const special=world.battlefield.specials.get(r.id),sz=r.type>=3?(r.r+10)*2:undefined;this.rocks.take('rock'+r.type,x,y,sz,sz,r.flash?0xdfffff:0xffffff,1,r.type===4?world.time*.85:0);
+   if(r.hp<r.maxHp||r.type===6)this.bar(x,y-r.r-9,2*r.r,r.type===6?7:3,r.hp/r.maxHp,ALL_RESOURCES[r.type].color);
+   if(special){const secs=Math.max(0,Math.ceil(special.expires-world.time));this.specialLabel(ALL_RESOURCES[r.type].name+(r.type===3?' '+secs+'s':' · '+ALL_RESOURCES[r.type].xp+' XP'),x,y+r.r+8);if(special.expires-world.time<8)this.effects.take('fx-ring',x,y,(r.r+12)*2,(r.r+12)*2,ALL_RESOURCES[r.type].color,.3+.6*Math.abs(Math.sin(world.time*7)));if(special.attack){const a=special.attack;if(a.pulse){this.effects.take('fx-field',x,y,BATTLEFIELD.coreRadius*2,BATTLEFIELD.coreRadius*2,0xffa471,.42+.18*Math.sin(world.time*9));this.effects.take('fx-ring',x,y,BATTLEFIELD.coreRadius*2,BATTLEFIELD.coreRadius*2,0xffa471,.95);}else{const dx=a.x-r.x,dy=a.y-r.y;this.effects.take('fx-line',x+dx/2,y+dy/2,Math.hypot(dx,dy),7,0xffac83,.75,Math.atan2(dy,dx));}}}}
+  const event=world.battlefield.active;
+  if(event&&event.r>0&&this.visible(event.x,event.y,event.r)){const d=EVENT_DEFS[event.kind],x=event.x-ox,y=event.y-oy;if(event.kind!=='supply'||event.phase==='warning')this.effects.take('fx-ring',x,y,event.r*2,event.r*2,d.color,event.phase==='warning'?.68:.9,event.kind==='gravity'?world.time*.35:0);
+   if(event.phase==='active'&&event.kind==='gravity')this.effects.take('fx-field',x,y,event.r*2,event.r*2,d.color,.44,world.time*.4);
+   if(event.phase==='active'&&event.kind==='supply'&&!event.claimed)this.loot.take('supply',x,y,48,48);}
   for(const l of world.loot)if(this.visible(l.x,l.y)){this.visibleLoot++;const scale=1+Math.sin(world.time*6)*.20;this.loot.take('loot'+l.type,l.x-ox,l.y-oy,44*scale,44*scale);}
-  for(const b of world.bullets.items)if(b.active&&this.visible(b.x,b.y)){this.visibleBullets++;const c=b.owner===p.id?0x9affdf:0xff9678,x=b.x-ox,y=b.y-oy;if(QUALITY[q].trail){const dx=b.vx*.023,dy=b.vy*.023;this.tails.take('tail',x-dx/2,y-dy/2,Math.hypot(dx,dy),b.r*2,c,.85,Math.atan2(dy,dx));}this.bullets.take('dot'+c,x,y,b.r*2.5,b.r*2.5);if(b.spiral!==undefined)this.effects.take('fx-ring',x,y,b.r*4,b.r*4,0x9ff6c9,.65,b.spiral);if(b.special)this.effects.take('fx-ring',x,y,b.r*5,b.r*5,b.special==='black'?0xc496ff:0xffb65c,.9);if(b.phasePass||b.phaseWall!==undefined)this.effects.take('fx-ring',x,y,b.r*4,b.r*4,0xc496ff,.8);if(b.element!==undefined||b.mutationElement!==undefined)this.effects.take('fx-ring',x,y,b.r*3.5,b.r*3.5,[0xff9c50,0x7fdcff,0xffe371,0x9fe56b][b.mutationElement??b.element!],.8);}
+  for(const b of world.bullets.items)if(b.active&&this.visible(b.x,b.y)){this.visibleBullets++;const c=b.owner===p.id?0x9affdf:0xff9678,x=b.x-ox,y=b.y-oy;if(QUALITY[q].trail){const dx=b.vx*.023,dy=b.vy*.023;this.tails.take('tail',x-dx/2,y-dy/2,Math.hypot(dx,dy),b.r*2,c,.85,Math.atan2(dy,dx));}this.bullets.take('dot'+c,x,y,b.r*2.5,b.r*2.5);if(b.neutral)this.effects.take('fx-ring',x,y,b.r*5,b.r*5,0xffc46f,.92);if(b.spiral!==undefined)this.effects.take('fx-ring',x,y,b.r*4,b.r*4,0x9ff6c9,.65,b.spiral);if(b.special)this.effects.take('fx-ring',x,y,b.r*5,b.r*5,b.special==='black'?0xc496ff:0xffb65c,.9);if(b.phasePass||b.phaseWall!==undefined)this.effects.take('fx-ring',x,y,b.r*4,b.r*4,0xc496ff,.8);if(b.element!==undefined||b.mutationElement!==undefined)this.effects.take('fx-ring',x,y,b.r*3.5,b.r*3.5,[0xff9c50,0x7fdcff,0xffe371,0x9fe56b][b.mutationElement??b.element!],.8);}
   this.nearbyT.length=0;world.tankIndex.query(cameraX,cameraY,Math.max(w,h)/2+90,this.nearbyT);
   for(const t of this.nearbyT)if(t.alive&&this.visible(t.x,t.y)&&(t===p||visibleTo(p,t))){
    this.visibleTanks++;const player=t===p,x=t.x-ox,y=t.y-oy,i=colorIndex(t.id,player),c=COLORS[i];
@@ -79,7 +88,7 @@ export class ArenaRenderer{
    this.bodies.take(body,x,y,undefined,undefined,tint,alpha,t.body);
    if(t.flash){this.bodies.take(body,x,y,undefined,undefined,0xffffff,.65*alpha,t.body).setTintFill(0xc9ffff);}
    this.turrets.take(turret,x,y,undefined,undefined,tint,alpha,t.aim);
-   if(t.mutation.shadowUntil>world.time&&this.visible(t.mutation.shadowX,t.mutation.shadowY)){this.bodies.take(body,t.mutation.shadowX-ox,t.mutation.shadowY-oy,undefined,undefined,0xb8a5ff,.38,t.body);this.turrets.take(turret,t.mutation.shadowX-ox,t.mutation.shadowY-oy,undefined,undefined,0xb8a5ff,.45,t.aim);}if(t.mutation.tempShield>0)this.effects.take('fx-ring',x,y,76,76,0x8beac7,.6);if(t.mutation.heatUntil>world.time||unstableActive(t,world.time))this.effects.take('fx-ring',x,y,83,83,0xff9a58,.58);if(t.native.shield>0)this.effects.take('fx-ring',x,y,68,68,0x72bcff,.42+t.native.shield/Math.max(1,shieldCapacity(t))*.35);
+   if(t.mutation.shadowUntil>world.time&&this.visible(t.mutation.shadowX,t.mutation.shadowY)){this.bodies.take(body,t.mutation.shadowX-ox,t.mutation.shadowY-oy,undefined,undefined,0xb8a5ff,.38,t.body);this.turrets.take(turret,t.mutation.shadowX-ox,t.mutation.shadowY-oy,undefined,undefined,0xb8a5ff,.45,t.aim);}if(world.battlefield.buff(t)?.kind==='shield'&&world.battlefield.buff(t)!.shield>0)this.effects.take('fx-ring',x,y,85,85,0x6ff6b9,.8);if(t.mutation.tempShield>0)this.effects.take('fx-ring',x,y,76,76,0x8beac7,.6);if(t.mutation.heatUntil>world.time||unstableActive(t,world.time))this.effects.take('fx-ring',x,y,83,83,0xff9a58,.58);if(t.native.shield>0)this.effects.take('fx-ring',x,y,68,68,0x72bcff,.42+t.native.shield/Math.max(1,shieldCapacity(t))*.35);
    if(t.native.charge>0)this.effects.take('fx-ring',x,y,65,65,0xffe5a0,.3+t.native.charge/Math.max(.1,job(t.job).charge)*.55);
    if(t.skill.markedUntil>world.time)this.effects.take('fx-ring',x,y,55,55,0xffc17e,.48);
    if(t.skill.slowUntil>world.time)this.effects.take('fx-ring',x,y,78,78,0x69d9ff,.25);
@@ -96,7 +105,7 @@ export class ArenaRenderer{
   for(const e of world.combat.effects)if(this.visible((e.x+e.endX)/2,(e.y+e.endY)/2,e.r+Math.hypot(e.endX-e.x,e.endY-e.y)/2)){const c=e.type==='crit'?0xffff70:e.type==='beam'?0x8bfbff:e.type==='arc'?0xc4f6ff:e.type==='phase'?0xc496ff:e.type==='shield'?0x91cfff:e.type==='flame'?0xff8e4d:e.type==='frost'?0x8ee5ff:e.type==='acid'?0xa5e96d:0xffc17e,d=Math.hypot(e.endX-e.x,e.endY-e.y);
    if(d>1)this.effects.take('fx-line',(e.x+e.endX)/2-ox,(e.y+e.endY)/2-oy,d,e.r,c,.8,Math.atan2(e.endY-e.y,e.endX-e.x));else this.effects.take('fx-ring',e.x-ox,e.y-oy,e.r*2,e.r*2,c,.7);}
   for(const v of particles.items)if(this.visible(v.x,v.y)){const r=v.max>.5?4:2.5;this.effects.take('dot'+v.color,v.x-ox,v.y-oy,r*2.5,r*2.5,0xffffff,v.life/v.max);}
-  for(const pool of this.pools)pool.end();
+  for(const pool of this.pools)pool.end();for(let i=this.specialUsed;i<this.specialLabels.length;i++)this.specialLabels[i].setVisible(false);
  }
- metrics(){let allocated=0,visible=0;for(const p of this.pools){allocated+=p.items.length;visible+=p.used;}return {atlasTextures:this.textureCount,atlasWidth:1024,atlasHeight:1024,spriteAllocated:allocated,spriteVisible:visible,labelsAllocated:this.labels.size,labelsVisible:this.visibleLabels.size,visibleRocks:this.visibleRocks,visibleTanks:this.visibleTanks,visibleBullets:this.visibleBullets,visibleLoot:this.visibleLoot,redraws:this.redraws};}
+ metrics(){let allocated=0,visible=0;for(const p of this.pools){allocated+=p.items.length;visible+=p.used;}return {atlasTextures:this.textureCount,atlasWidth:1024,atlasHeight:1024,spriteAllocated:allocated,spriteVisible:visible,labelsAllocated:this.labels.size+this.specialLabels.length,labelsVisible:this.visibleLabels.size+this.specialUsed,visibleRocks:this.visibleRocks,visibleTanks:this.visibleTanks,visibleBullets:this.visibleBullets,visibleLoot:this.visibleLoot,redraws:this.redraws};}
 }
