@@ -1,6 +1,8 @@
 # 鋼核進化 CORE EVOLUTION
 v0.8.1 · M08.1 基礎升級與成長流程重製
 
+M08.1 驗證分支 [2a39bef](https://github.com/Lucypigr/Diep-gg/commit/2a39bef5349657a49b8c6c391e3efd53ee999b4c) 已通過 [Actions](https://github.com/Lucypigr/Diep-gg/actions/runs/49724837333)：424 Vitest＋33 Playwright，共457項；五種子3926次合法屬性強化、734次合法變異選擇。[手機截圖與統計](https://github.com/Lucypigr/Diep-gg/actions/runs/49724837333/artifacts/16965639374)。同runner高畫質正常戰局12.43→12.41 FPS（SwiftShader，非iPhone真機）。main 依既有驗證後部署流程發布。
+
 上一版 M08 v0.8.0 已正式發布（2026-12-16 台灣）；[main 驗證及部署](https://github.com/Lucypigr/Diep-gg/actions/runs/49617566844)，兩輪各 357 Vitest＋28 Playwright（385 項）均通過，正式入口 50/50 和 AI 觀摩已驗證。iPhone 真機效能待測。
 
 原創 2D 俯視角科幻競技坦克遊戲。單人本機模擬，49 名獨立 AI、4800×4800 四區戰場、440 個能源資源，擊碎資源後必須拾取能量才會升級。等級上限 40，正式戰局共八項即時屬性配點，每項上限8級，單局39點。原112技能只保留於隔離相容測試，不在正式戰局購買或生效。
