@@ -1,3 +1,4 @@
+import {invest,type GrowthMode} from './attributes';
 import {CONFIG,RESOURCES,OBSTACLES,ZONES,zoneAt,clamp,dist2,randomSeed,type Vec} from './config';
 import {progress,gain,buy,stats,type Progress,type Stats} from './progression';
 import {Spatial,BulletPool,type Bullet} from './spatial';
@@ -8,7 +9,7 @@ import {advancedState,type AdvancedState} from './advanced-skills';
 import {Combat,type Damageable,type DamageKind} from './combat';
 import {mutationState,mutationStats,offerMutation,nextMilestone,MUTATION_MAP,MUTATION_LEVELS,rewindReady,type MutationState} from './mutations';
 import {createBrain,roster,tickAI,nextSkill,DIFFICULTIES,type Brain,type MatchDifficulty} from './ai';
-import {initBuild,plannedJob,plannedMutation,adaptBuild,ownFeedback,abilityResult,recordAttackCombo} from './ai-build';
+import {initBuild,plannedAttribute,plannedJob,plannedMutation,adaptBuild,ownFeedback,abilityResult,recordAttackCombo} from './ai-build';
 export type Career={damage:number,kills:number,seconds:number};
 export type Tank={mutation:MutationState,job:string,native:Native,skill:SkillState,advanced:AdvancedState,career:Map<string,Career>,brain:Brain,kind:'tank',id:number,x:number,y:number,r:number,hp:number,alive:boolean,name:string,vx:number,vy:number,body:number,aim:number,cooldown:number,progress:Progress,stats:Stats,kills:number,command:Command,think:number,goal:Vec,flash:number,collected:number,score:number,lastDamageBy:number|null,lastDamageAt:number,deathRank:number|null,action:string,targetId:number|null,lastDecisionPosition:Vec,stuck:number};
 export type Target={kind:'resource',id:number,x:number,y:number,r:number,hp:number,maxHp:number,type:number,flash:number,zone:number};
@@ -23,7 +24,7 @@ export class World{
  bullets=new BulletPool(CONFIG.bulletCap);combat=new Combat(this);indexed=false;rocksDirty=true;private indexedTankLength=0;
  time=0;nextId=1;respawns:{time:number,type:number,zone:number}[]=[];size:number;player:Tank;paused=false;result:Result|null=null;
  readonly competitive:boolean; aiMs=0;simMs=0;aiDecisions=0;peakBullets=0;totalKills=0;peakLoot=0;firstDeath:number|null=null;private scratchT:Tank[]=[];private scratchR:Target[]=[];
- constructor(readonly seed=7291,aiCount=CONFIG.aiCount,resourceCount=CONFIG.resourceCount,size=CONFIG.size,competitive=aiCount===49,readonly difficulty:MatchDifficulty='standard',readonly lab=false){
+ constructor(readonly seed=7291,aiCount=CONFIG.aiCount,resourceCount=CONFIG.resourceCount,size=CONFIG.size,competitive=aiCount===49,readonly difficulty:MatchDifficulty='standard',readonly lab=false,readonly growth:GrowthMode='attributes'){
  this.rng=randomSeed(seed);this.size=size;this.competitive=competitive;
  this.player=this.makeTank('先鋒・01',{x:420,y:420});this.tanks.push(this.player);
  // Distribute on a shuffled, jittered lattice. Keep an unoccupied lane near the player.
@@ -45,8 +46,9 @@ export class World{
  }
  position(away=0):Vec{for(let i=0;i<40;i++){const p={x:100+this.rng()*(this.size-200),y:100+this.rng()*(this.size-200)};if(!OBSTACLES.some(o=>dist2(o,p)<(o.r+40)**2)&&(!this.player||dist2(p,this.player)>away**2))return p;}return {x:this.size/2,y:this.size/2};}
  rollType(zone=0){const r=this.rng(),w=ZONES[zone].weights;return r<w[0]?0:r<w[0]+w[1]?1:2;}
- makeTank(name:string,p:Vec):Tank{const pr=progress();const t:Tank={mutation:mutationState((this.seed^Math.imul(this.nextId,0x9e3779b9))>>>0),job:'prototype',native:nativeState(),skill:skillState(),advanced:advancedState(),career:new Map([['prototype',{damage:0,kills:0,seconds:0}]]),brain:createBrain(p),kind:'tank',id:this.nextId++,...p,r:24,hp:100,alive:true,name,vx:0,vy:0,body:0,aim:0,cooldown:0,progress:pr,stats:stats(pr),kills:0,command:idle(),think:0,goal:p,flash:0,collected:0,score:0,lastDamageBy:null,lastDamageAt:-100,deathRank:null,action:'explore',targetId:null,lastDecisionPosition:{...p},stuck:0};this.tanksById.set(t.id,t);return t;}
+ makeTank(name:string,p:Vec):Tank{const pr=progress(this.growth);const t:Tank={mutation:mutationState((this.seed^Math.imul(this.nextId,0x9e3779b9))>>>0),job:'prototype',native:nativeState(),skill:skillState(),advanced:advancedState(),career:new Map([['prototype',{damage:0,kills:0,seconds:0}]]),brain:createBrain(p),kind:'tank',id:this.nextId++,...p,r:24,hp:100,alive:true,name,vx:0,vy:0,body:0,aim:0,cooldown:0,progress:pr,stats:stats(pr),kills:0,command:idle(),think:0,goal:p,flash:0,collected:0,score:0,lastDamageBy:null,lastDamageAt:-100,deathRank:null,action:'explore',targetId:null,lastDecisionPosition:{...p},stuck:0};this.tanksById.set(t.id,t);return t;}
  addRock(type:number,p=this.tryPosition()??this.position()){const r=RESOURCES[type];const rock:Target={kind:'resource',id:this.nextId++,...p,r:r.r,hp:r.hp,maxHp:r.hp,type,flash:0,zone:zoneAt(p,this.size)};this.rocks.push(rock);this.rocksDirty=true;return rock;}
+ investAttribute(t:Tank,id:string){if(!t.alive||this.result||!invest(t.progress,id))return false;const ratio=t.hp/t.stats.maxHp;t.stats=mutationStats(t,classStats(t.progress,t.job));t.hp=Math.max(.01,Math.min(t.stats.maxHp,ratio*t.stats.maxHp));return true;}
  purchase(t:Tank,id:string){const oldCap=shieldCapacity(t);if(!t.alive||this.result||!buy(t.progress,id))return false;const hp=t.stats.maxHp;t.stats=mutationStats(t,classStats(t.progress,t.job));t.hp=Math.max(1,Math.min(t.stats.maxHp,t.hp+t.stats.maxHp-hp));const cap=shieldCapacity(t);t.native.shield=Math.min(cap,t.native.shield+Math.max(0,cap-oldCap));if(t.brain.build.strategy&&t.brain.build.goals.includes(id)&&!t.brain.build.fusions.includes(id))t.brain.build.fusions.push(id);return true;}
  evolve(t:Tank,id:string){if(!t.alive||this.result||!evolutionChoices(t.job,t.progress.level).some(j=>j.id===id))return false;this.setJob(t,id,false);return true;}
  mutationOffer(t:Tank){return offerMutation(t);}
@@ -91,7 +93,7 @@ export class World{
  resolveWalls(t:Tank){for(const o of OBSTACLES){const dx=t.x-o.x,dy=t.y-o.y,d2=dx*dx+dy*dy,min=o.r+t.r;if(d2<min*min){const d=Math.sqrt(d2)||1;t.x=clamp(o.x+(dx||(!dy?1:0))/d*min,t.r,this.size-t.r);t.y=clamp(o.y+dy/d*min,t.r,this.size-t.r);t.vx*=.2;t.vy*=.2;}}}
  finish(){if(!this.competitive||this.result)return;const n=this.aliveCount;if(n<=1||this.time+1e-6>=CONFIG.matchSeconds){const living=this.tanks.filter(t=>t.alive).sort(compareRank);this.result={winner:living[0]?.id??null,reason:n===0?'draw':n===1?'last':'time'};this.bullets.clear();this.combat.clear();for(const t of this.tanks)t.command=idle(t.aim);}}
  step(dt=CONFIG.step){if(this.paused||this.result||(!this.competitive&&!this.player.alive))return;const begin=performance.now();this.time=Math.min(CONFIG.matchSeconds,this.time+dt);this.events.length=0;this.reindex();
- const aiStart=performance.now();for(const t of this.tanks){if(!t.alive||t===this.player)continue;const start=performance.now();if(tickAI(t,this,dt)){this.aiDecisions++;this.resolveMilestones(t);if(t.progress.points>0){const skill=nextSkill(t);if(skill&&!this.purchase(t,skill))t.brain.build.illegalPurchases++;}}t.brain.decisionMs+=performance.now()-start;}this.aiMs+=performance.now()-aiStart;
+ const aiStart=performance.now();for(const t of this.tanks){if(!t.alive||t===this.player)continue;const start=performance.now();if(tickAI(t,this,dt)){this.aiDecisions++;this.resolveMilestones(t);if(t.progress.points>0){if(this.growth==='attributes'){const id=plannedAttribute(t,this.time);if(id&&!this.investAttribute(t,id))t.brain.build.illegalPurchases++;}else{const skill=nextSkill(t);if(skill&&!this.purchase(t,skill))t.brain.build.illegalPurchases++;}}}t.brain.decisionMs+=performance.now()-start;}this.aiMs+=performance.now()-aiStart;
  for(const t of this.tanks)if(t.alive)this.move(t,dt);
  this.tankIndex.clear();for(const t of this.tanks)if(t.alive)this.tankIndex.add(t);
  for(const t of this.tanks)if(t.alive){

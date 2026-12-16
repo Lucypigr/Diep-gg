@@ -1,3 +1,4 @@
+import {ATTRIBUTES,canInvest,rank,type AttributeId} from './attributes';
 // M08: deterministic, bounded build planning. Only the agent's own loadout and
 // decaying observations are inputs; the shared purchase/evolution APIs remain authoritative.
 import {clamp,randomSeed} from './config';
@@ -101,7 +102,7 @@ export function adaptBuild(t:Tank,time:number,reason:string,force=false){
 }
 function signature(t:Tank){return t.job+'|'+t.progress.level+'|'+t.progress.skills.size+'|'+t.mutation.owned.size+'|'+t.brain.build.revision;}
 export function replan(t:Tank,time:number,reason='growth'){
- const b=initBuild(t),sig=signature(t);if(b.signature===sig)return b;
+ const b=initBuild(t);if(t.progress.growth==='attributes')return b;const sig=signature(t);if(b.signature===sig)return b;
  const start=performance.now(),st=strategyOf(t),p=PLAN_PROFILES[t.brain.difficulty],q=inventory(t.progress.skills);b.replans++;b.reasons[reason]=(b.reasons[reason]??0)+1;b.lastPlan=time;b.signature=sig;b.path=[];b.goal=null;b.remaining=0;
  const targets=[...st.fusions,...fusionSkills.filter(s=>s.fusion!.some(id=>SKILL_MAP.get(id)!.family===st.primary)&&s.fusion!.some(id=>SKILL_MAP.get(id)!.family===st.secondary)).map(s=>s.id)];
  if(st.style==='adaptive')for(const s of fusionSkills){if(s.fusion!.some(id=>q.owned.has(id)))targets.push(s.id);}
@@ -112,15 +113,37 @@ export function replan(t:Tank,time:number,reason='growth'){
  b.ms+=performance.now()-start;return b;
 }
 export function plannedSkill(t:Tank,time=t.brain.decisionAt){
- if(!t.progress.points)return;const b=replan(t,time,'growth'),id=b.path[0];if(!id)return;
+ if(t.progress.growth!=='legacy'||!t.progress.points)return;const b=replan(t,time,'growth'),id=b.path[0];if(!id)return;
  if(canBuy(t.progress,id))return id;
  // Reserve only for a legal two-point node when another point can still be earned.
  if(t.progress.points===1&&t.progress.level<40&&spent(t.progress)<38&&SKILL_MAP.get(id)?.cost===2)return;
  const q=inventory(t.progress.skills),st=strategyOf(t);let best:Skill|undefined,score=-Infinity;for(const s of SKILLS){if(s.cost>t.progress.points||q.cost+s.cost>39||!unlocked(q,s))continue;const v=rankSkill(t,s,q,st);if(v>score){best=s;score=v;}}return best?.id;
 }
+// Eight candidates only, evaluated on spending opportunities (never search the retired tree).
+const ATTR_PREF:Record<Style,readonly AttributeId[]>={
+ barrage:['rate','damage','penetration'],blast:['damage','rate','velocity'],sniper:['damage','velocity','penetration'],defense:['health','recovery','damage'],charge:['mobility','impact','health'],ambush:['damage','mobility','velocity'],summon:['damage','rate','health'],control:['mobility','damage','health'],element:['rate','damage','velocity'],mobile:['mobility','rate','damage'],adaptive:['health','damage','rate','mobility']
+};
+export function plannedAttribute(t:Tank,time:number):AttributeId|undefined{
+ if(t.progress.growth!=='attributes'||!t.progress.points)return;
+ const start=performance.now(),b=initBuild(t),p=t.progress,j=job(t.job),st=strategyOf(t),f=b.feedback,preferred=ATTR_PREF[st.style],native=ATTR_PREF[j.family==='striker'?'charge':j.family==='guardian'?'defense':j.family==='commander'?'summon':j.family==='sniper'?'sniper':j.family==='artillery'?'blast':j.family==='assault'?'barrage':j.family==='anomaly'?'control':'adaptive'];
+ b.replans++;b.reasons.attribute=(b.reasons.attribute??0)+1;b.lastPlan=time;
+ let best:AttributeId|undefined,score=-Infinity;
+ for(const a of ATTRIBUTES){if(!canInvest(p,a.id))continue;b.evaluations++;const i=preferred.indexOf(a.id),k=native.indexOf(a.id);let v=2+(i<0?0:3-i*.65)+(k<0?0:1.5-k*.3)-rank(p,a.id)*.38;
+  if(a.id==='health'||a.id==='recovery')v+=Math.min(2.8,f.hurt/38)+(t.mutation.owned.has('glass')?1.6:0);
+  if(a.id==='mobility')v+=Math.min(2,f.nearHurt/30+f.exposure*.10)+(t.mutation.owned.has('torrent')?1:0);
+  if(a.id==='impact')v+=j.ram?2:0;
+  if(a.id==='velocity')v+=Math.min(1.7,f.exposure*.25)+(j.charge?.55:0);
+  if(a.id==='damage'||a.id==='rate')v+=j.deploy||t.mutation.owned.has('satellite')||t.mutation.owned.has('factory')?.8:0;
+  if(a.id==='damage'&&t.mutation.owned.has('storedBurst'))v+=.7;
+  if(a.id==='rate'&&t.mutation.owned.has('overdrive'))v-=.5;
+  v+=(Math.imul(t.id,97+ATTRIBUTES.indexOf(a)*19)>>>0)%31*.035;
+  if(v>score){score=v;best=a.id;}
+ }
+ b.ms+=performance.now()-start;return best;
+}
 export function plannedJob(t:Tank,level:number,time:number,rng:()=>number){
  const choices=evolutionChoices(t.job,level);if(!choices.length)return;adaptBuild(t,time,'evolution',true);const st=strategyOf(t),b=t.brain.build,q=inventory(t.progress.skills);
- const scores=choices.map(j=>{let score=2+(st.jobs.includes(j.id)?4:0)+(st.jobs.includes(j.family)?2:0)+(nativeFamily[j.family]===st.primary?2:0);for(const id of q.owned){const s=SKILL_MAP.get(id)!;if(!usable(s,j))score-=1.4;else if(nativeFamily[j.family]===s.family)score+=.35;}for(const id of t.mutation.owned){if(id==='perfectCharge')score+=j.charge>0?4:-3;if(id==='glass')score+=j.family==='sniper'?2:j.family==='striker'?-1:0;if(['swarmSplit','elite','martyr'].includes(id)&&j.deploy)score+=2.5;if(id==='secondBoost'&&j.ability==='dash')score+=2;if(id==='spiral'&&beam(j))score-=3;}score+=j.family==='guardian'?Math.min(2,b.feedback.hurt/40):0;return Math.max(.15,score);});
+ const scores=choices.map(j=>{let score=2+(st.jobs.includes(j.id)?4:0)+(st.jobs.includes(j.family)?2:0)+(nativeFamily[j.family]===st.primary?2:0);for(const id of q.owned){const s=SKILL_MAP.get(id)!;if(!usable(s,j))score-=1.4;else if(nativeFamily[j.family]===s.family)score+=.35;}for(const id of t.mutation.owned){if(id==='perfectCharge')score+=j.charge>0?4:-3;if(id==='glass')score+=j.family==='sniper'?2:j.family==='striker'?-1:0;if(['swarmSplit','elite','martyr'].includes(id)&&j.deploy)score+=2.5;if(id==='secondBoost'&&j.ability==='dash')score+=2;if(id==='spiral'&&beam(j))score-=3;}if(t.progress.growth==='attributes'){score+=j.ram?rank(t.progress,'impact')*.4:0;score+=j.family==='guardian'?rank(t.progress,'health')*.22+rank(t.progress,'recovery')*.18:0;score+=j.family==='sniper'?rank(t.progress,'velocity')*.18+rank(t.progress,'penetration')*.15:0;score+=j.deploy?rank(t.progress,'rate')*.15+rank(t.progress,'damage')*.15:0;}score+=j.family==='guardian'?Math.min(2,b.feedback.hurt/40):0;return Math.max(.15,score);});
  let roll=rng()*scores.reduce((a,c)=>a+c,0);return choices.find((j,i)=>(roll-=scores[i])<0)?.id??choices.at(-1)!.id;
 }
 export function plannedMutation(t:Tank,ids:readonly string[],time:number,rng:()=>number){

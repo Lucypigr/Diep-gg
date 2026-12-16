@@ -10,14 +10,14 @@ import {BASE,gain,SKILLS} from '../src/core/progression';
 import {createBrain,roster,DIFFICULTIES,PERSONALITIES,PROFILES,observe,tickAI,decide,intercept,collisionRisk,lineClear,nextSkill,MEMORY_SECONDS} from '../src/core/ai';
 
 const fixture=(seed=11)=>{
- const w=new World(seed,0,0);w.player.x=1600;w.player.y=1800;
+ const w=new World(seed,0,0,undefined,undefined,undefined,undefined,'legacy');w.player.x=1600;w.player.y=1800;
  const t=w.makeTank('A',{x:1200,y:1800});t.brain=createBrain(t,'legend','tactician');w.tanks.push(t);w.reindex();return {w,t,p:w.player};
 };
 const threat=(x=980,y=1800,vx=720,vy=0,life=.8)=>({serial:1,x,y,vx,vy,r:5,life});
 describe('M03 fair utility AI',()=>{
  it('exact standard roster, independent personalities, different distributions without stat buffs',()=>{
   const standard=roster(49,'standard',7291);expect(DIFFICULTIES.map(d=>standard.filter(x=>x.difficulty===d).length)).toEqual([10,16,14,7,2]);expect(new Set(standard.map(x=>x.personality)).size).toBe(8);
-  for(const mode of ['casual','standard','challenge'] as const){const w=new World(7291,49,0,CONFIG.size,true,mode);expect(w.tanks.length).toBe(50);for(const t of w.tanks)expect(t.stats).toEqual(BASE);}
+  for(const mode of ['casual','standard','challenge'] as const){const w=new World(7291,49,0,CONFIG.size,true,mode,undefined,'legacy');expect(w.tanks.length).toBe(50);for(const t of w.tanks)expect(t.stats).toEqual(BASE);}
   expect(roster(49,'casual',7291).filter(x=>x.difficulty==='legend')).toHaveLength(0);expect(roster(49,'challenge',7291).filter(x=>x.difficulty==='legend')).toHaveLength(6);expect(roster(49,'standard',7291)).toEqual(standard);
   for(const d of DIFFICULTIES)expect(new Set(Array.from({length:8},(_,i)=>roster(49,'standard',i).filter(x=>x.difficulty===d).map(x=>x.personality)).flat()).size).toBeGreaterThan(3);
  });
@@ -71,12 +71,12 @@ describe('M03 fair utility AI',()=>{
    for(let i=0;i<49;i++){const id=nextSkill(t);if(!id)break;expect(canBuy(t.progress,id)).toBe(true);expect(w.purchase(t,id)).toBe(true);}expect(t.progress.skills.size).toBeGreaterThanOrEqual(6);expect(t.progress.earned).toBe(t.progress.points+spent(t.progress));}
  });
  it('identical seeds reproduce all decisions and positions without timing metrics',()=>{
-  const run=()=>{const w=new World(7291);for(let i=0;i<1800;i++)w.step();return {snapshot:w.snapshot(),tanks:w.tanks.map(t=>[t.x,t.y,t.hp,t.action,t.brain.actions,t.brain.delay])};};expect(run()).toEqual(run());
+  const run=()=>{const w=new World(7291,undefined,undefined,undefined,undefined,undefined,undefined,'legacy');for(let i=0;i<1800;i++)w.step();return {snapshot:w.snapshot(),tanks:w.tanks.map(t=>[t.x,t.y,t.hp,t.action,t.brain.actions,t.brain.delay])};};expect(run()).toEqual(run());
  },15000);
  it('five fixed seeds play full competition to legitimate result, report AI statistics',()=>{
   const reports:any[]=[];
   for(const seed of [7291,8101,3917,20041,6673]){
-   const w=new World(seed);const start=performance.now();let firstMinute=0;
+   const w=new World(seed,undefined,undefined,undefined,undefined,undefined,undefined,'legacy');const start=performance.now();let firstMinute=0;
    for(let tick=0;tick<CONFIG.matchSeconds*60&&!w.result;tick++){if(w.player.alive&&tickAI(w.player,w,CONFIG.step)){w.resolveMilestones(w.player);const skill=nextSkill(w.player);if(skill&&w.player.progress.points)w.purchase(w.player,skill);}w.step();if(tick===3599)firstMinute=w.aliveCount;}
    const summary=w.aiSummary().map(d=>({...d,hitRate:d.hits/(d.shots||1),dodgeRate:d.dodgeSuccess/(d.dodgeAttempts||1)}));
    const personalities=PERSONALITIES.map(personality=>({personality,actions:w.tanks.filter(t=>t!==w.player&&t.brain.personality===personality).reduce<Record<string,number>>((out,t)=>{for(const [k,v] of Object.entries(t.brain.actions))out[k]=(out[k]??0)+v;return out;},{})}));

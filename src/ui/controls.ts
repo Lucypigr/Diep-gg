@@ -4,7 +4,7 @@ export class Controls{
  requestAbility(){if(this.enabled)this.pendingAbility=true;}
  takeAbility(){const pending=this.pendingAbility;this.pendingAbility=false;return pending;}
  constructor(canvas:HTMLElement,private change:()=>void){
- window.addEventListener('keydown',e=>{if(e.code==='Space'&&this.enabled&&!e.repeat){e.preventDefault();this.requestAbility();}if(['KeyW','KeyA','KeyS','KeyD','ArrowUp','ArrowDown','ArrowLeft','ArrowRight'].includes(e.code)){if(this.enabled)e.preventDefault();this.keys.add(e.code);}});
+ window.addEventListener('keydown',e=>{if(e.target instanceof HTMLElement&&e.target.closest('#attributePanel'))return;if(e.code==='Space'&&this.enabled&&!e.repeat){e.preventDefault();this.requestAbility();}if(['KeyW','KeyA','KeyS','KeyD','ArrowUp','ArrowDown','ArrowLeft','ArrowRight'].includes(e.code)){if(this.enabled)e.preventDefault();this.keys.add(e.code);}});
  window.addEventListener('keyup',e=>this.keys.delete(e.code));
  canvas.addEventListener('pointermove',e=>{if(e.pointerType==='mouse'){this.mouse.x=e.clientX;this.mouse.y=e.clientY;this.mouse.active=true;}});
  canvas.addEventListener('pointerdown',e=>{if(e.pointerType==='mouse'&&e.button===0&&this.enabled){this.mouse={x:e.clientX,y:e.clientY,active:true,down:true};}});

@@ -6,7 +6,7 @@ import {progress,gain,buy,BASE} from '../src/core/progression';
 import {JOBS,classStats} from '../src/core/jobs';
 import {shieldCapacity,skillSummary} from '../src/core/skill-combat';
 import {advancedMove,MAX_ELEMENT_SOURCES} from '../src/core/advanced-skills';
-const fixture=(ids:string[]=[],classId='prototype')=>{const w=new World(21,0,0,CONFIG.size,false,'standard',true),p=w.player;p.x=1600;p.y=1800;w.selectLabJob(p,classId);const e=w.makeTank('target',{x:1800,y:1800});e.think=1000;w.tanks.push(e);for(const id of ids)p.progress.skills.add(id);p.stats=classStats(p.progress,p.job);p.hp=p.stats.maxHp;p.native.shield=shieldCapacity(p);w.rng=()=>.99;w.reindex();return {w,p,e,a:w.combat.advanced,c:w.combat,s:w.combat.skills};};
+const fixture=(ids:string[]=[],classId='prototype')=>{const w=new World(21,0,0,CONFIG.size,false,'standard',true,'legacy'),p=w.player;p.x=1600;p.y=1800;w.selectLabJob(p,classId);const e=w.makeTank('target',{x:1800,y:1800});e.think=1000;w.tanks.push(e);for(const id of ids)p.progress.skills.add(id);p.stats=classStats(p.progress,p.job);p.hp=p.stats.maxHp;p.native.shield=shieldCapacity(p);w.rng=()=>.99;w.reindex();return {w,p,e,a:w.combat.advanced,c:w.combat,s:w.combat.skills};};
 const live=(w:World)=>w.bullets.items.filter(b=>b.active);
 const run=(w:World,n:number)=>{for(let i=0;i<n;i++)w.step();};
 const fire=(w:World)=>{w.player.cooldown=0;w.shoot(w.player);return live(w).filter(b=>b.primary).at(-1)!;};

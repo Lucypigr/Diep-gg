@@ -26,25 +26,25 @@ jobs:
       - run: npm test -- --reporter=verbose
       - run: npm run build
       - run: npx playwright install --with-deps chromium
-      - name: Build exact published M07 baseline for matched rendering benchmark
+      - name: Build exact published M08 baseline for matched rendering benchmark
         run: |
-          git worktree add --detach "$RUNNER_TEMP/core-baseline" e938267737e1424aa38b2ee2a4502f0a0884257f
+          git worktree add --detach "$RUNNER_TEMP/core-baseline" b20a9ffa4aabdece7e8912d8034add534ba7ca38
           npm --prefix "$RUNNER_TEMP/core-baseline" ci
           npm --prefix "$RUNNER_TEMP/core-baseline" run build
           mkdir -p reports
           cp tests/ai-duel-fixtures.test.ts "$RUNNER_TEMP/core-baseline/tests/ai-duel-fixtures.test.ts"
-          npm --prefix "$RUNNER_TEMP/core-baseline" run test -- tests/ai-duel-fixtures.test.ts | tee reports/m07-matched-tactics.txt
-          cp "$RUNNER_TEMP/core-baseline/reports/matched-tactics.json" reports/m07-matched-tactics.json
-          cp "$RUNNER_TEMP/core-baseline/reports/high-level-cpu.json" reports/m07-high-level-cpu.json
-      - name: Measure M08 high-level CPU in isolation on the same runner
-        run: npm test -- tests/ai-duel-fixtures.test.ts | tee reports/m08-matched-tactics.txt
+          npm --prefix "$RUNNER_TEMP/core-baseline" run test -- tests/ai-duel-fixtures.test.ts | tee reports/m08-baseline-matched-tactics.txt
+          cp "$RUNNER_TEMP/core-baseline/reports/matched-tactics.json" reports/m08-baseline-matched-tactics.json
+          cp "$RUNNER_TEMP/core-baseline/reports/high-level-cpu.json" reports/m08-baseline-high-level-cpu.json
+      - name: Measure M08.1 legacy-equivalent high-level CPU in isolation on the same runner
+        run: npm test -- tests/ai-duel-fixtures.test.ts | tee reports/m081-matched-tactics.txt
       - run: npm run e2e
         env:
           M021_BASELINE_DIR: ${{ runner.temp }}/core-baseline
       - uses: actions/upload-artifact@v4
         if: always()
         with:
-          name: m08-validation
+          name: m081-validation
           path: |
             test-results/
             reports/

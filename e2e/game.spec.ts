@@ -4,7 +4,7 @@ import {diag,installProbe,benchmark} from './perf-helper';
 async function start(p:Page,url=''){await p.goto(url||'./');await p.getByRole('button',{name:'進入戰場'}).click();await expect.poll(async()=>(await diag(p)).mode).toBe('playing');}
 test('desktop: start, shoot crystals, collect, allocate, pause, restart and clean console',async({page})=>{
  const errors:string[]=[];page.on('pageerror',e=>errors.push(e.message));page.on('console',m=>{if(m.type()==='error')errors.push(m.text())});
- await page.setViewportSize({width:1280,height:720});await start(page,'?scenario=training');
+ await page.setViewportSize({width:1280,height:720});await start(page,'?scenario=legacy-training');
  const initial=await diag(page);
  for(const target of [{x:650,y:420},{x:730,y:320},{x:730,y:520}]){
   // Wait for inertia and camera tracking to settle, then aim at the exact rendered coordinate.
@@ -41,17 +41,17 @@ test('death settlement and replay',async({page})=>{await start(page,'?scenario=d
 
 test('M02 public entry, scoreboard, radar and repeated restarts',async({page})=>{
  await page.setViewportSize({width:1280,height:720});await start(page);
- const d=await diag(page);expect(d.version).toBe('0.8.0');await expect(page.locator('.brand small')).toContainText('M08 · v0.8.0');expect(d.tanks).toBe(50);expect(d.alive).toBe(50);
+ const d=await diag(page);expect(d.version).toBe('0.8.1');await expect(page.locator('.brand small')).toContainText('M08.1 · v0.8.1');expect(d.tanks).toBe(50);expect(d.alive).toBe(50);
  await expect(page.locator('#alive')).toHaveText('50 / 50');await expect(page.locator('#ranking li')).toHaveCount(10);await page.locator('#rankToggle').click();await expect(page.locator('#ranking')).toBeHidden();await page.locator('#rankToggle').click();await expect(page.locator('#ranking')).toBeVisible();
  await page.screenshot({path:'test-results/m02-arena.png'});
  for(let i=0;i<3;i++){await page.getByRole('button',{name:'暫停'}).click();await page.getByRole('button',{name:'重新開始'}).click();const q=await diag(page);expect(q.tanks).toBe(50);expect(q.player.level).toBe(1);expect(q.score).toBe(0);}
 });
 test('M02 continuous 60-second real browser performance',async({page})=>{
- test.setTimeout(110000);await installProbe(page,'high');await benchmark(page,'?seed=7291','m08-high-60sec',60);
+ test.setTimeout(110000);await installProbe(page,'high');await benchmark(page,'?seed=7291','m081-high-60sec',60);
 });
-test('M08 matched v0.7.0 baseline on same runner',async({page})=>{
+test('M08.1 matched v0.8.0 baseline on same runner',async({page})=>{
  test.skip(!process.env.M021_BASELINE_DIR,'Locked baseline build supplied by CI');
- test.setTimeout(110000);await installProbe(page,'high');await benchmark(page,'http://127.0.0.1:4174/Diep-gg/?seed=7291','m07-baseline-60sec',60);
+ test.setTimeout(110000);await installProbe(page,'high');await benchmark(page,'http://127.0.0.1:4174/Diep-gg/?seed=7291','m08-baseline-60sec',60);
 });
 test('M02.1 standard and performance quality benchmarks, manual resolution',async({browser})=>{
  test.setTimeout(85000);
@@ -95,9 +95,9 @@ test('M03 live AI diagnostic combat screenshots and observed actions',async({pag
  fs.mkdirSync('test-results',{recursive:true});fs.writeFileSync('test-results/m03-ai-demo.json',JSON.stringify(records,null,2));console.log('M03_DEMO',JSON.stringify({actions:[...actions],hasAim,hasEscape}));
  expect(hasAim).toBe(true);expect(hasEscape).toBe(true);expect(actions.size).toBeGreaterThanOrEqual(2);
 });
-test('M08 fixed dense load matched with exact M07',async({browser})=>{
+test('M08.1 fixed dense load matched with exact M08',async({browser})=>{
  test.skip(!process.env.M021_BASELINE_DIR,'Published baseline supplied by CI');test.setTimeout(90000);
- for(const [port,label] of [[4174,'m07-fixed-dense'],[4173,'m08-fixed-dense']] as const){
+ for(const [port,label] of [[4174,'m08-fixed-dense'],[4173,'m081-fixed-dense']] as const){
   const context=await browser.newContext(),page=await context.newPage();await installProbe(page,'high');
   await benchmark(page,'http://127.0.0.1:'+port+'/Diep-gg/?scenario=render-stress&seed=7291',label,8);await context.close();
  }
@@ -216,9 +216,9 @@ test('M07 50 participant mixed mutations actual browser pressure',async({page})=
  await start(page,'?scenario=mutation-stress&seed=7291');await expect.poll(async()=>(await diag(page)).combat.peakFields,{timeout:10000}).toBeGreaterThan(0);await page.screenshot({path:'test-results/m08-mutation-stress-opening.png'});
 });
 
-test('M08 matched high-level mixed mutation render load using exact M07',async({page})=>{
+test('M08.1 matched legacy mixed mutation render load using exact M08',async({page})=>{
  test.skip(!process.env.M021_BASELINE_DIR,'Published baseline supplied by CI');test.setTimeout(90000);
- await installProbe(page,'high');await benchmark(page,'http://127.0.0.1:4174/Diep-gg/?scenario=mutation-stress&seed=7291','m07-mutation-stress',20);
+ await installProbe(page,'high');await benchmark(page,'http://127.0.0.1:4174/Diep-gg/?scenario=mutation-stress&seed=7291','m08-baseline-mutation-stress',20);
 });
 test('M08 AI build observation shows real opponents, actual counters and legal abilities',async({page})=>{
  test.setTimeout(60000);await page.setViewportSize({width:1280,height:720});await start(page,'?scenario=ai-build-demo&diagnostics=1&seed=7291');
@@ -228,6 +228,34 @@ test('M08 AI build observation shows real opponents, actual counters and legal a
 });
 test('M08 mobile death settlement and default hidden AI diagnostics',async({browser})=>{
  test.setTimeout(60000);const context=await browser.newContext({viewport:{width:390,height:844},isMobile:true,hasTouch:true,deviceScaleFactor:1}),page=await context.newPage();
- await start(page,'?scenario=duel');expect((await diag(page)).aiVisible).toBeUndefined();expect((await diag(page)).aiBuildSummary).toBeUndefined();await expect.poll(async()=>(await diag(page)).mode,{timeout:15000}).toBe('dead');await expect(page.locator('.opponent-result')).toHaveAttribute('aria-label','AI構築情報');await expect(page.locator('.opponent-result')).toContainText('融合天賦');await expect(page.locator('.opponent-result')).toContainText('變異');await page.screenshot({path:'test-results/m08-settlement-portrait.png'});
+ await start(page,'?scenario=legacy-duel');expect((await diag(page)).aiVisible).toBeUndefined();expect((await diag(page)).aiBuildSummary).toBeUndefined();await expect.poll(async()=>(await diag(page)).mode,{timeout:15000}).toBe('dead');await expect(page.locator('.opponent-result')).toHaveAttribute('aria-label','AI構築情報');await expect(page.locator('.opponent-result')).toContainText('融合天賦');await expect(page.locator('.opponent-result')).toContainText('變異');await page.screenshot({path:'test-results/m08-settlement-portrait.png'});
  await page.setViewportSize({width:844,height:390});await expect(page.locator('#restart')).toBeVisible();await page.screenshot({path:'test-results/m08-settlement-landscape.png'});await page.locator('#restart').click();await expect.poll(async()=>(await diag(page)).mode).toBe('playing');await context.close();
+});
+
+test('M08.1 mobile portrait and landscape: live attribute purchase, no accidental weapon input, mutation preserved',async({browser})=>{
+ test.setTimeout(90000);
+ for(const [width,height] of [[390,844],[844,390]]){
+  const ctx=await browser.newContext({viewport:{width,height},isMobile:true,hasTouch:true,deviceScaleFactor:1}),page=await ctx.newPage();const errors:string[]=[];page.on('pageerror',err=>errors.push(err.message));
+  await page.goto('?scenario=attribute-test&seed=7291');await page.getByRole('button',{name:'進入戰場'}).tap();
+  await expect(page.locator('[data-mutation]')).toHaveCount(3);await page.screenshot({path:'test-results/m081-mutation-'+width+'.png'});
+  const offer=await diag(page);expect(offer.player.points).toBe(4);expect(offer.growth).toBe('attributes');await page.locator('[data-mutation]').first().tap();await page.locator('#confirmMutation').tap();await expect.poll(async()=>(await diag(page)).mode).toBe('playing');
+  await page.locator('#skills').tap();await expect(page.locator('#attributePanel')).toBeVisible();await expect(page.locator('[data-attribute]')).toHaveCount(8);const before=await diag(page);
+  for(const id of ['health','damage','rate','mobility'])await page.locator('[data-attribute='+id+']').tap();
+  const after=await diag(page);expect(after.mode).toBe('playing');expect(after.player.points).toBe(0);expect(after.player.attributes).toMatchObject({health:1,damage:1,rate:1,mobility:1});expect(after.player.mutations).toHaveLength(1);expect(after.player.skills).toHaveLength(0);expect(after.player.skillStats.shots).toBe(before.player.skillStats.shots);expect(after.time).toBeGreaterThan(before.time);await expect(page.locator('[data-attribute=health]')).toBeDisabled();
+  const panel=(await page.locator('#attributePanel').boundingBox())!;for(const id of ['leftPad','rightPad','skills']){const control=await page.locator('#'+id).boundingBox();if(control)expect(panel.x+panel.width<=control.x||control.x+control.width<=panel.x||panel.y+panel.height<=control.y||control.y+control.height<=panel.y,id).toBe(true);}
+  await page.screenshot({path:'test-results/m081-attributes-'+width+'.png'});await page.locator('#attributeClose').tap();await expect(page.locator('#attributePanel')).toBeHidden();expect((await diag(page)).mode).toBe('playing');expect(errors).toEqual([]);await ctx.close();
+ }
+});
+test('M08.1 public default is 50 attribute participants, legacy tree inaccessible during live game',async({page})=>{
+ await start(page);const d=await diag(page);expect(d.version).toBe('0.8.1');expect(d.tanks).toBe(50);expect(d.growth).toBe('attributes');await page.locator('#skills').click();await expect(page.locator('#attributePanel')).toBeVisible();await expect(page.locator('[data-skill]')).toHaveCount(0);await expect(page.locator('[data-attribute=health]')).toBeDisabled();expect((await diag(page)).mode).toBe('playing');
+ await page.locator('#attributeClose').click();await page.locator('#pause').click();await page.getByRole('button',{name:'重新開始'}).click();expect((await diag(page)).player.spent).toBe(0);await expect(page.locator('#attributePanel')).toBeHidden();
+});
+test('M08.1 late 50-person attributes and mutations real browser load',async({page})=>{
+ test.setTimeout(90000);await installProbe(page,'high');await benchmark(page,'?scenario=attribute-stress&seed=7291','m081-attribute-stress',20);
+ const d=await diag(page);expect(d.tanks).toBe(50);expect(d.growth).toBe('attributes');expect(d.player.spent).toBe(39);expect(d.player.skills).toHaveLength(0);expect(d.player.mutations.length).toBeGreaterThanOrEqual(3);expect(d.combat.peakSummons).toBeLessThanOrEqual(128);await page.screenshot({path:'test-results/m081-attribute-stress.png'});
+});
+
+test('M08.1 formal death settlement reports attributes rather than retired fusions',async({page})=>{
+ await start(page,'?scenario=duel');await expect.poll(async()=>(await diag(page)).mode,{timeout:15000}).toBe('dead');
+ await expect(page.locator('.opponent-result')).toContainText('主要投資');await expect(page.locator('.opponent-result')).not.toContainText('融合天賦');await expect(page.locator('.opponent-result')).toContainText('變異');
 });

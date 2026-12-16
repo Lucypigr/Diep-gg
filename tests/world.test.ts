@@ -5,7 +5,7 @@ import {xpNeeded,progress,gain,buy,stats,BASE,LEGACY_SKILLS} from '../src/core/p
 import {BulletPool,Spatial} from '../src/core/spatial';
 import {idle,normalize} from '../src/core/input';
 import {decide} from '../src/core/ai';
-const fresh=()=>new World(11,0,0);
+const fresh=()=>new World(11,0,0,undefined,undefined,undefined,undefined,'legacy');
 describe('progression',()=>{
  for(const [l,x] of [[1,30],[5,110],[10,250],[15,450],[20,730],[25,1050],[30,1450],[35,1850],[39,2200]])it('XP anchor '+l,()=>expect(xpNeeded(l)).toBe(x));
  it('monotonic',()=>{for(let i=1;i<39;i++)expect(xpNeeded(i+1)).toBeGreaterThan(xpNeeded(i));});
@@ -31,8 +31,8 @@ describe('simulation',()=>{
  it('AI retreats when health is low',()=>{const w=fresh(),a=w.makeTank('A',{x:1000,y:1800}),b=w.makeTank('B',{x:1250,y:1800});w.tanks.push(a,b);a.hp=10;expect(decide(a,w).mx).toBeLessThan(0);});
  it('AI can collect energy and level',()=>{const w=fresh(),a=w.makeTank('A',{x:1000,y:1800});w.tanks.push(a);w.loot.push({x:a.x,y:a.y,id:999,xp:100,type:2,life:20});w.step();expect(a.progress.level).toBe(3);});
  it('death, pause and restart',()=>{const w=fresh();w.paused=true;w.step();expect(w.time).toBe(0);w.paused=false;w.damage(w.player,100,999);expect(w.player.alive).toBe(false);w.step();expect(w.time).toBe(0);expect(fresh().player.alive).toBe(true);});
- it('fixed seed deterministic',()=>{const a=new World(12),b=new World(12);for(let i=0;i<120;i++){a.step();b.step();}expect(a.tanks.map(t=>[t.x,t.y,t.hp])).toEqual(b.tanks.map(t=>[t.x,t.y,t.hp]));});
+ it('fixed seed deterministic',()=>{const a=new World(12,undefined,undefined,undefined,undefined,undefined,undefined,'legacy'),b=new World(12,undefined,undefined,undefined,undefined,undefined,undefined,'legacy');for(let i=0;i<120;i++){a.step();b.step();}expect(a.tanks.map(t=>[t.x,t.y,t.hp])).toEqual(b.tanks.map(t=>[t.x,t.y,t.hp]));});
  it('pool cap and reuse',()=>{const p=new BulletPool(1);const d={x:0,y:0,vx:1,vy:0,owner:1,damage:1,r:1,life:1,pierce:0};const b=p.spawn(d)!;expect(p.spawn(d)).toBeUndefined();p.release(b);expect(p.spawn(d)).toBe(b);expect(p.count).toBe(1);});
  it('spatial query local',()=>{const s=new Spatial<{x:number,y:number}>(CONFIG.cell);s.add({x:100,y:100});s.add({x:2000,y:2000});expect(s.query(100,100,30)).toHaveLength(1);});
- it('50 tanks pressure scenario bounded',()=>{const w=new World(7291,49);for(let i=0;i<600;i++)w.step();expect(w.tanks.length).toBe(50);expect(w.bullets.items.length).toBeLessThanOrEqual(CONFIG.bulletCap);expect(w.rocks.length).toBeLessThanOrEqual(CONFIG.resourceCount);});
+ it('50 tanks pressure scenario bounded',()=>{const w=new World(7291,49,undefined,undefined,undefined,undefined,undefined,'legacy');for(let i=0;i<600;i++)w.step();expect(w.tanks.length).toBe(50);expect(w.bullets.items.length).toBeLessThanOrEqual(CONFIG.bulletCap);expect(w.rocks.length).toBeLessThanOrEqual(CONFIG.resourceCount);});
 });

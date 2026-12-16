@@ -1,3 +1,4 @@
+import {rank} from './attributes';
 import {job,evolutionChoices} from './jobs';
 import {randomSeed} from './config';
 import {V} from './skills';
@@ -17,10 +18,10 @@ const dash=(t:Tank)=>job(t.job).ability==='dash'||h(t,'dashSkill');
 const fire=(t:Tank)=>job(t.job).weapon==='inferno'||h(t,'flame','fourPhase')||h(t,'plasmaBlast','residue')&&explosion(t)||mutated(t,'chaos');
 const define=(id:string,name:string,f:number,description:string,condition:string,limit:string,values:number[],compatible:(t:Tank)=>boolean=all,synergy:(t:Tank)=>boolean=compatible):Mutation=>({id,name,family:MUTATION_FAMILIES[f],description,condition,limit,values,compatible,synergy});
 export const MUTATIONS:Mutation[]=[
-define('doubleCore','雙重核心',0,'每 4 秒額外重複主武器一次，威力 70%。','主武器開火','衍生攻擊不觸發',[4,.7],all,t=>h(t,'multishot','split')||job(t.job).family==='assault'),
+define('doubleCore','雙重核心',0,'每 4 秒額外重複主武器一次，威力 70%。','主武器開火','衍生攻擊不觸發',[4,.7],all,t=>h(t,'multishot','split')||job(t.job).family==='assault'||rank(t.progress,'rate')>=3),
 define('spiral','螺旋彈道',0,'主彈道以 ±0.32 弧度、每秒 2 次波動前進。','實體主投射物','光束暫停生效，不改變彈速',[.32,2],projectile,t=>projectile(t)&&h(t,'homing','ricochet','multishot')),
-define('overdrive','過載核心',0,'射擊頻率 +35%；每發 +0.19 熱量，滿熱停火散熱 1.8 秒。','主武器開火','停火散熱，過熱不能開火',[1.35,.19,1.8,.35],all,t=>job(t.job).family==='assault'||h(t,'reload')),
-define('storedBurst','蓄勢爆發',0,'每停火 1 秒累積 20% 威力，最多 60%。','下一波主武器射擊','開火消耗蓄積',[.2,.6],all,t=>job(t.job).family==='sniper'||h(t,'firstShot')),
+define('overdrive','過載核心',0,'射擊頻率 +35%；每發 +0.19 熱量，滿熱停火散熱 1.8 秒。','主武器開火','停火散熱，過熱不能開火',[1.35,.19,1.8,.35],all,t=>job(t.job).family==='assault'||h(t,'reload')||rank(t.progress,'rate')>=3),
+define('storedBurst','蓄勢爆發',0,'每停火 1 秒累積 20% 威力，最多 60%。','下一波主武器射擊','開火消耗蓄積',[.2,.6],all,t=>job(t.job).family==='sniper'||h(t,'firstShot')||rank(t.progress,'damage')>=3),
 define('martyr','殉爆反應',1,'部署物遭摧毀時爆炸，半徑 85、傷害 18。','合法部署物死亡','與自爆協議共用一次爆炸',[85,18],summon),
 define('miniNuke','迷你核彈',1,'每 8 秒主攻擊附帶一枚爆炸彈頭。','開火','半徑 125、傷害為主武器 180%；單次爆炸',[8,125,1.8],all,explosion),
 define('fragmentStorm','碎片風暴',1,'爆炸額外發射 8 枚環形破片，每枚 25% 爆炸威力。','主爆炸或變異核彈','0.7 秒間隔，破片不觸發爆炸',[8,.25,.7],explosion),
@@ -31,11 +32,11 @@ define('perfectCharge','完美蓄力',2,'原生蓄力達滿、最後 0.12 秒瞄
 define('revenge','復仇彈',2,'受到敵方有效傷害後下一波主攻擊 +35%。','敵方扣除生命','僅儲存一發',[.35],all,t=>h(t,'counter','reactiveFort')||job(t.job).family==='guardian'),
 define('parasite','寄生裝甲',3,'擊殺敵坦克取得 20 點臨時護盾。','擊殺坦克','最多 40，8 秒到期',[20,40,8],all,shield),
 define('desperate','絕境反擊',3,'首次受擊降至 25% 生命時發動半徑 130、傷害 35 的反擊。','存活且跨越低血門檻','每局一次',[.25,130,35],all,shield),
-define('bastion','堡壘模式',3,'靜止 2 秒逐步減傷至 25%，移動後逐步消退。','速度低於 15','不能免疫傷害',[2,.25],all,t=>job(t.job).family==='guardian'||h(t,'composite')),
+define('bastion','堡壘模式',3,'靜止 2 秒逐步減傷至 25%，移動後逐步消退。','速度低於 15','不能免疫傷害',[2,.25],all,t=>job(t.job).family==='guardian'||h(t,'composite')||rank(t.progress,'health')>=3),
 define('shieldBurst','護盾爆裂',3,'護盾被敵方打破時爆炸，半徑 105、傷害 24。','護盾由有到無','冷卻 5 秒，不由反擊觸發',[105,24,5],shield),
 define('secondBoost','二段推進',4,'額外獨立衝刺儲備 1 次。','原生衝刺或緊急推進','儲備使用後 6 秒恢復，原充能不變',[6],dash),
-define('torrent','激流引擎',4,'高速移動每 0.5 秒留下尾跡，半徑 34、每 0.2 秒傷害 3。','速度超過基礎移速的 85%','存在 1.4 秒，每人最多 3 區',[.85,.5,34,1.4,3],all,dash),
-define('drift','漂移射擊',4,'高速轉向或側移時主武器傷害 +25%。','速度超過 65%，側向角度差 >0.75','僅直接主攻擊',[.65,.75,.25],all,dash),
+define('torrent','激流引擎',4,'高速移動每 0.5 秒留下尾跡，半徑 34、每 0.2 秒傷害 3。','速度超過基礎移速的 85%','存在 1.4 秒，每人最多 3 區',[.85,.5,34,1.4,3],all,t=>dash(t)||rank(t.progress,'mobility')>=3),
+define('drift','漂移射擊',4,'高速轉向或側移時主武器傷害 +25%。','速度超過 65%，側向角度差 >0.75','僅直接主攻擊',[.65,.75,.25],all,t=>dash(t)||rank(t.progress,'mobility')>=3),
 define('hunterMode','狩獵模式',4,'擊殺敵方坦克後 5 秒移速 +22%。','擊殺','與擊殺加速取較大值，不累乘',[5,.22],all,t=>h(t,'killSpeed')||job(t.job).family==='striker'),
 define('swarmSplit','蜂群分裂',5,'無人機被摧毀有 55% 機率分裂兩架微型機。','敵方擊毀非分裂無人機','存活 6 秒、遵守部署上限，不再分裂',[.55,6],summon),
 define('satellite','衛星核心',5,'獲得一座永久環繞微型砲台。','自動部署','可被摧毀，8 秒重建，射擊間隔 1.1 秒',[8,1.1],all,summon),

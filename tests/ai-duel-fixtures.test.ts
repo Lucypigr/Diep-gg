@@ -19,7 +19,7 @@ const definitions=[
 it('M08/M07 matched five real tactical fixtures',()=>{
  const results=[];
  for(const spec of definitions){
-  const w=new World(7291,1,0,CONFIG.size,false,'standard',true),t=w.tanks[1],p=w.player;
+  const w=new World(7291,1,0,CONFIG.size,false,'standard',true,'legacy'),t=w.tanks[1],p=w.player;
   t.x=1800;t.y=1950;p.x=1800+spec.distance;p.y=1950;
   w.selectLabJob(t,spec.a);w.selectLabJob(p,spec.b);t.brain=createBrain(t,'expert','tactician');
   for(const unit of [t,p]){
@@ -52,7 +52,7 @@ it('M08/M07 matched five real tactical fixtures',()=>{
 });
 
 it('matched 50 high-level autonomous combat CPU load, with legal fusion and mutation, distributed spawns',()=>{
- const w=new World(7291,49,440,CONFIG.size,true,'standard',true);
+ const w=new World(7291,49,440,CONFIG.size,true,'standard',true,'legacy');
  for(let i=0;i<w.tanks.length;i++){const t=w.tanks[i],b=M06_BUILDS[i%M06_BUILDS.length];w.selectLabJob(t,b.job);t.progress.level=1;gain(t.progress,1e9);
   for(const id of b.skills)w.purchase(t,id);for(const s of SKILLS.filter(s=>['defense','mobility','precision'].includes(s.family)))if(t.progress.points&&canBuy(t.progress,s.id))w.purchase(t,s.id);
   for(let j=0;j<MUTATIONS.length&&t.mutation.owned.size<8;j++){const m=MUTATIONS[(i+j)%MUTATIONS.length];if(m.compatible(t))w.grantLabMutation(t,m.id);}

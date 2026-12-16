@@ -1,3 +1,4 @@
+import {attributeSpent} from './attributes';
 // M06 data: one registry, immutable IDs, no class purchase restrictions.
 import type {Progress,Stats} from './progression';
 export const FAMILIES=['ballistic','explosive','precision','defense','mobility','mechanical','elemental','anomaly'] as const;
@@ -133,11 +134,11 @@ export const SKILL_MAP=new Map(SKILLS.map(s=>[s.id,s]));
 export const LEGACY_SKILLS=['reload','velocity','caliber','pierce','armor','light'].map(id=>SKILL_MAP.get(id)!);
 export const V=(id:string)=>SKILL_MAP.get(id)!.value;
 export const has=(p:Progress,id:string)=>p.skills.has(id);
-export function spent(p:Progress){let n=0;for(const id of p.skills)n+=SKILL_MAP.get(id)?.cost??0;return n;}
+export function spent(p:Progress){if(p.growth==='attributes')return attributeSpent(p);let n=0;for(const id of p.skills)n+=SKILL_MAP.get(id)?.cost??0;return n;}
 export function tierCount(p:Progress,f:Family,tier:number){let n=0;for(const s of SKILLS)if(s.family===f&&s.tier===tier&&p.skills.has(s.id))n++;return n;}
 export function familySpent(p:Progress,f:Family){let n=0;for(const id of p.skills){const s=SKILL_MAP.get(id);if(s?.family===f)n+=s.cost;}return n;}
 export function requirementsMet(p:Progress,s:Skill){return s.fusion?s.fusion.every(id=>p.skills.has(id)&&familySpent(p,SKILL_MAP.get(id)!.family)>=6):s.tier===1||tierCount(p,s.family,s.tier-1)>=s.requires;}
-export function canBuy(p:Progress,id:string){const s=SKILL_MAP.get(id);return !!s&&!p.skills.has(id)&&p.points>=s.cost&&spent(p)+s.cost<=39&&requirementsMet(p,s);}
+export function canBuy(p:Progress,id:string){const s=SKILL_MAP.get(id);return p.growth==='legacy'&&!!s&&!p.skills.has(id)&&p.points>=s.cost&&spent(p)+s.cost<=39&&requirementsMet(p,s);}
 export function compatibility(s:Skill,weapon:string,ability:string,p?:Progress){if(s.fusion){if(['spacetime','spaceSniper','doomBarrage'].includes(s.id)&&['beam','pulse'].includes(weapon))return '需要主投射物；光束不觸發相位／分裂';return '符合指定前置機制時觸發；衍生攻擊不再次融合';}if(['mechFire','mechHull','production','guardDrone','orbit','multiDeploy','mechSupremacy','command','selfDestruct'].includes(s.id))return '適用原生或技能召喚物；需偵察無人機／部署能力';if(s.id==='dashWave'||s.id==='decoy'||s.id==='evade')return '需緊急推進或原生衝刺';if(s.id==='rift')return '需短程傳送或原生相位傳送';if(s.id==='quantum')return '需能量吸收、偏轉力場或原生反射';if(s.id==='energyRecycle')return '元素反應縮短已取得的原生／技能主動能力冷卻';if(s.id==='heatSpread')return '需要火焰彈頭或四相核心的燃燒';if(s.id==='iceBreak')return '需要冰霜彈頭或四相核心的冰霜層';if(s.id==='chainLightning')return '需要電荷彈頭或四相核心的電荷';if(s.id==='acid')return '需要腐蝕彈頭或四相核心的腐蝕';if(s.id==='overload')return '需要同源至少三種元素';const beam=weapon==='beam'||weapon==='pulse';const native=['shell','inferno','missile'].includes(weapon);if(s.compat==='projectile'&&beam)return '不適用於光束；換用投射物職業後生效';if(s.compat==='explosion'&&!native&&!p?.skills.has('explosive')&&!p?.skills.has('mines'))return '需要高爆彈藥或原生爆炸（地雷也受爆炸加成）';if(s.compat==='ability'&&ability==='none')return '需主動原生能力；目前僅保留至進化';if(s.compat==='shield')return '僅對有護盾的敵人生效';if(s.id==='velocity'&&beam)return '光束等效縮短蓄力時間';if(s.id==='trajectory'&&weapon!=='spread')return p?.skills.has('multishot')?'縮小側彈散射；不改變原本無散射的主彈':'適用散射武器、側彈及AI瞄準偏差；無散射的單發主砲不變';return s.compat==='primary'?'主武器（不含衍生彈／無人機／撞擊／持續傷害）':'目前相容';}
 export const BUILDS=[
  {id:'barrage',name:'彈幕流',job:'storm',skills:['reload','velocity','caliber','pierce','multishot','ricochet','split','trajectory','saturation','boomerang','barrage','giant']},

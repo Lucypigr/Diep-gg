@@ -1,3 +1,4 @@
+import {rank} from './attributes';
 import {dist2,clamp,OBSTACLES,zoneAt,RESOURCES,randomSeed,type Vec} from './config';
 import type {Tank,World} from './world';
 import type {Command} from './input';
@@ -137,7 +138,7 @@ function tactical(t:Tank,w:World,o:Observation):Decision{
  const j=job(t.job),b=t.brain,p=PROFILES[b.difficulty],weights=PERSONALITY_WEIGHTS[b.personality],hp=t.hp/t.stats.maxHp,age=w.time-o.at;
  initBuild(t,w.seed);updateIntel(t,o.cues??[],o.at);const style=strategyOf(t).style;
  const preferred=(t.job==='prototype'?clamp(t.stats.range*.46,240,365):j.optimal)+(t.progress.skills.has('longRange')?55:0)+(t.progress.skills.has('explosive')?22:0);
- const ownOptimal=preferred+(j.family==='sniper'||style==='sniper'||style==='ambush'?55:style==='charge'&&(j.ram>0||t.progress.skills.has('impact'))?-60:style==='summon'?20:style==='control'?-35:0);
+ const ownOptimal=preferred+(j.family==='sniper'||style==='sniper'||style==='ambush'?55:style==='charge'&&(j.ram>0||(t.progress.skills.has('impact')||rank(t.progress,'impact')>0))?-60:style==='summon'?20:style==='control'?-35:0);
  const enemies=o.enemies.map(e=>({...e,x:e.x+e.vx*Math.min(age,.25)*p.lead,y:e.y+e.vy*Math.min(age,.25)*p.lead}));
  const near=enemies.filter(e=>dist2(t,e)<360**2),threat=enemies[0],loot=o.loot[0],zone=zoneAt(t,w.size);
  const rock=o.rocks.reduce<Rock|undefined>((best,r)=>!best||RESOURCES[r.type].xp/(80+Math.sqrt(dist2(t,r))+r.hp*4)>RESOURCES[best.type].xp/(80+Math.sqrt(dist2(t,best))+best.hp*4)?r:best,undefined);
@@ -184,7 +185,7 @@ function tactical(t:Tank,w:World,o:Observation):Decision{
   if(p.cover>.5&&w.time-fightTarget.shotAt<.22&&hp>.75&&d>optimal&&!counter.side)desired=polar(toward);
   // Rammers need room to accelerate again; remaining in contact between
   // legal dash windows is usually ineffective. Re-enter only after separation.
-  if((j.ram>0||t.progress.skills.has('impact')&&style==='charge')&&d<135&&t.native.dash<=0&&t.advanced.dash<=0){
+  if((j.ram>0||(t.progress.skills.has('impact')||rank(t.progress,'impact')>0)&&style==='charge')&&d<135&&t.native.dash<=0&&t.advanced.dash<=0){
    const recently=b.build.lastAbilityAt+1.4>w.time&&['native:dash','dashSkill'].includes(b.build.lastAbility);
    if(recently||t.native.charges<=0&&(t.advanced.cd.dashSkill??0)>w.time||Math.hypot(t.vx,t.vy)<180)desired=polar(toward+Math.PI);
   }
@@ -224,7 +225,7 @@ function tactical(t:Tank,w:World,o:Observation):Decision{
  const canUse=j.ability==='dash'?t.native.dash<=0&&t.advanced.dash<=0&&(t.native.charges>0||w.combat.mutations.boostAvailable(t)):t.native.cooldown<=0;
  const safeDash=(a:number,dis:number)=>{const q={x:t.x+Math.cos(a)*dis,y:t.y+Math.sin(a)*dis};return q.x>t.r&&q.y>t.r&&q.x<w.size-t.r&&q.y<w.size-t.r&&lineClear(t,q,t.r);};
  const aggressive=hp>.50&&near.length<3&&(!counter.shield||style==='charge'||j.ram>0||t.progress.skills.has('kineticNuke'))&&safeDash(aim,Math.min(170,d));
- const closeStyle=j.family==='striker'||style==='charge'&&(t.progress.skills.has('impact')||j.ram>0);
+ const closeStyle=j.family==='striker'||style==='charge'&&((t.progress.skills.has('impact')||rank(t.progress,'impact')>0)||j.ram>0);
  const approach=closeStyle?d<330&&d>65&&aggressive:(style==='ambush'||j.family==='assault')&&j.family!=='sniper'&&d<240&&d>100&&aggressive;
  const threatenedClose=j.family==='sniper'&&d<245&&!!fightTarget;
  if(threatenedClose&&fightTarget){const away=polar(angle(fightTarget,t)),v=steer(t,w,away,o.rocks);if(action!=='dodge')move=v;}
@@ -238,7 +239,7 @@ function tactical(t:Tank,w:World,o:Observation):Decision{
  const controlActive=fightTarget&&w.combat.fieldIndex.query(fightTarget.x,fightTarget.y,180).some(f=>f.owner===t.id&&f.life>.5&&['blackhole','trap','gravity','bombGravity'].includes(f.type)&&dist2(f,fightTarget)<f.r**2);
  if(inDanger&&rewindReady(t,w.time)&&hp<.55&&safeRewind)skillAbility='rewind';else if((inDanger||threatenedClose)&&ready('teleport'))skillAbility='teleport';else if((dashEscape||inCombat&&approach)&&ready('dashSkill')&&t.native.dash<=0&&t.advanced.dash<=0)skillAbility='dashSkill';
  else if(inCombat&&!controlActive&&d<300&&ready('singularity')&&!!fightTarget&&lineClear(t,fightTarget))skillAbility='singularity';else if(inCombat&&!controlActive&&d<270&&ready('gravityTrap')&&!!fightTarget&&lineClear(t,fightTarget))skillAbility='gravityTrap';else if((inCombat||action==='harvest')&&ready('turret'))skillAbility='turret';else if(inCombat&&d<500&&ready('command')&&w.combat.summonIndex.query(t.x,t.y,400).some(s=>s.owner===t.id&&s.hp>0&&s.type!=='decoy'))skillAbility='command';else if(inCombat&&d<160&&ready('suicideLegion')&&w.combat.summonIndex.query(t.x,t.y,200).some(s=>s.owner===t.id&&s.hp>0&&s.type!=='decoy'&&fightTarget&&dist2(s,fightTarget)<85**2))skillAbility='suicideLegion';
- if(inCombat&&d>ownOptimal+110&&hp>.78&&style==='ambush'&&t.progress.skills.has('firstShot')&&w.time-t.native.lastFire<1.6&&t.native.charge<=0&&near.length===0)fire=false;
+ if(inCombat&&d>ownOptimal+110&&hp>.78&&style==='ambush'&&(t.progress.skills.has('firstShot')||t.mutation.owned.has('storedBurst'))&&w.time-t.native.lastFire<1.6&&t.native.charge<=0&&near.length===0)fire=false;
  if(inCombat&&style==='mobile'&&!skillAbility&&ready('teleport')&&d>ownOptimal+65&&d<450&&aggressive)skillAbility='teleport';
  if(skillAbility&&(inDanger||threatenedClose)&&(skillAbility==='dashSkill'||skillAbility==='teleport')){aim=retreatAngle;fire=false;}else if(skillAbility==='dashSkill'&&inCombat&&fightTarget)aim=angle(t,fightTarget);if(t.native.dash>0&&j.ability==='dash')aim=t.aim;
  return {command:{mx:move.x,my:move.y,aim,fire,ability:ability&&!skillAbility,skillAbility},action,targetId:target?.id??null,aimPoint,escape,evade};
