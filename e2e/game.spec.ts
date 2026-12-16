@@ -259,3 +259,8 @@ test('M08.1 formal death settlement reports attributes rather than retired fusio
  await start(page,'?scenario=duel');await expect.poll(async()=>(await diag(page)).mode,{timeout:15000}).toBe('dead');
  await expect(page.locator('.opponent-result')).toContainText('主要投資');await expect(page.locator('.opponent-result')).not.toContainText('融合天賦');await expect(page.locator('.opponent-result')).toContainText('變異');
 });
+
+test('M08.1 desktop pointer release over live panel cannot leave shooting stuck; movement resumes',async({page})=>{
+ await page.goto('?scenario=attribute-test');await page.getByRole('button',{name:'進入戰場'}).click();await expect(page.locator('[data-mutation]')).toHaveCount(3);await page.locator('[data-mutation]').first().click();await page.locator('#confirmMutation').click();await page.locator('#skills').click();await page.locator('[data-attribute=health]').click();const before=await diag(page);await page.keyboard.down('KeyD');await page.waitForTimeout(200);await page.keyboard.up('KeyD');await expect.poll(async()=>(await diag(page)).player.x).toBeGreaterThan(before.player.x);
+ await page.mouse.move(700,300);await page.mouse.down();await page.waitForTimeout(350);const b=(await page.locator('#attributePanel').boundingBox())!;await page.mouse.move(b.x+5,b.y+5);await page.mouse.up();const released=await diag(page);await page.waitForTimeout(550);expect((await diag(page)).player.skillStats.shots).toBe(released.player.skillStats.shots);
+});

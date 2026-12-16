@@ -8,12 +8,12 @@ export class AttributePanel {
   for(const a of ATTRIBUTES){
    const row=document.createElement('div');row.className='attribute-row';
    row.innerHTML='<div class="attribute-info"><span>'+a.name+'</span><small>'+a.unit+'</small><span class="attribute-progress" role="progressbar" aria-label="'+a.name+'" aria-valuemin="0" aria-valuemax="8">'+Array.from({length:8},()=>'<i></i>').join('')+'</span></div><span class="attribute-level">0/8</span><button data-attribute="'+a.id+'" aria-label="增加'+a.name+'" title="'+a.description+'" aria-description="'+a.description+'">+</button>';
-   row.title=a.description;grid.append(row);const button=row.querySelector('button')!;button.onclick=()=>spend(a.id);
+   row.title=a.description;grid.append(row);const button=row.querySelector('button')!;button.onclick=e=>{spend(a.id);if(e.detail>0)button.blur();};
    this.entries.set(a.id,{button,level:row.querySelector('.attribute-level')!,progress:row.querySelector('.attribute-progress')!});
   }
   root.querySelector<HTMLButtonElement>('#attributeClose')!.onclick=()=>this.setOpen(false);
   // Do not dispatch pointer input through the battlefield or its joystick surface.
-  for(const event of ['pointerdown','pointerup','pointermove','touchstart','touchend'])root.addEventListener(event,e=>e.stopPropagation());
+  for(const event of ['pointerdown','pointermove','touchstart'])root.addEventListener(event,e=>e.stopPropagation());
  }
  setOpen(open:boolean){this.root.hidden=!open;document.getElementById('skills')?.setAttribute('aria-expanded',String(open));}
  toggle(){this.setOpen(this.root.hidden);}
