@@ -3,7 +3,8 @@
 - 新增32個變異，共64個、八類各8。保留原32與所有職業、屬性、揀選規則、事件及AI，正式模式不購買舊技能。
 - 共用戰鬥事件新增分裂、側彈、回旋、磁導、延時／重力爆破、地雷、擊殺連爆、護盾與反射、回復、速度條件、護航／修復機、集中指令、電弧、元素、單牆相位、局部減速及冷卻回復。保留60Hz、池與上限。
 - 64卡介面與屬性測試場、六組測試構築、50人新變異負載；AI策略加入新能力權重。原32測試場保留相容性。
-- 遠端驗證 [Actions](https://github.com/Lucypigr/Diep-gg/actions/runs/50079001555)：517 Vitest＋41 Playwright＝558項全數通過；[測試截圖及報表](https://github.com/Lucypigr/Diep-gg/actions/runs/50079001555/artifacts/17129682389)。 已將驗證通過的 [898aed2](https://github.com/Lucypigr/Diep-gg/commit/898aed24a8fbe2fddc44ef9b2fc8cc4866f1bd9f) 推入 main；[正式部署](https://github.com/Lucypigr/Diep-gg/actions/runs/50082510781) 執行中。
+- 遠端驗證 [Actions](https://github.com/Lucypigr/Diep-gg/actions/runs/50079001555)：517 Vitest＋41 Playwright＝558項全數通過；[測試截圖及報表](https://github.com/Lucypigr/Diep-gg/actions/runs/50079001555/artifacts/17129682389)。 正式發布 [898aed2](https://github.com/Lucypigr/Diep-gg/commit/898aed24a8fbe2fddc44ef9b2fc8cc4866f1bd9f)，[main Actions](https://github.com/Lucypigr/Diep-gg/actions/runs/50082510781) 再次517 Vitest＋41 Playwright＝558項全數通過、Pages部署成功；[正式測試截圖與報表](https://github.com/Lucypigr/Diep-gg/actions/runs/50082510781/artifacts/17130468872)。公開網站實際核對 v0.9.2、正常50/50戰局、暫停及主選單、隔離變異測試場與分裂火網套用（3/8、39屬性點）。
+- 正式main另一組配對：高畫質60秒17.94→17.76 FPS（P95均100ms），固定192彈11.09→10.99 FPS（P95 200→183.4ms），原32混合9.25→9.18 FPS；新增64池混戰10.95 FPS（P95 250ms、最差366.6ms、模擬19.52秒／實時20.03秒、模擬CPU累計461.4ms、峰值191彈／21召喚／17場域／22視效）。五種子結果完全一致。
 - 同runner SwiftShader 1280×720 高畫質 v0.9.1→v0.9.2：正常60秒 16.17→15.80 FPS（P95均116.7ms、最差200.1→183.4ms、模擬CPU 3419.5→3348.3ms）；固定192彈9.85→10.04 FPS（P95均216.7ms）；原32混合壓力8.11→8.09 FPS（P95 283.3→316.6ms）。新增64池50人壓力20秒9.55 FPS（P95 266.6ms、最差383.3ms、模擬19.42秒、峰值191彈／21召喚／17場域／22視效）。非iPhone真機。
 - 五個固定種子共250名參賽者，716次合法變異選擇、63種自然獲選，非法成長0；四局1500秒、一局1171.17秒最後存活者勝，首分鐘45／46／50／48／50人存活，結束4／2／6／1／5人；峰值53彈／22召喚／18場域。自然未選齊64種不代表未實作，32新增均有逐項行為測試。
 - 本機完整瀏覽器回歸40項通過，舊v0.9.1混合負載一次未達75%模擬時間門檻，單項重跑通過；未調整門檻。
