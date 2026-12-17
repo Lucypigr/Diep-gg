@@ -1,6 +1,10 @@
 # 鋼核進化 CORE EVOLUTION
 v0.9.1 · M09 動態戰場與特殊資源（變異隨機性修補）
 
+正式發布 [bd600c8](https://github.com/Lucypigr/Diep-gg/commit/bd600c832534c106903551e1306e506e508b8a56)；[main Actions](https://github.com/Lucypigr/Diep-gg/actions/runs/50023343391) 482 Vitest＋38 Playwright＝520項全數通過，Pages部署成功。正式站 v0.9.1、50/50、重開種子 2746828 → 3834999934 已核對；FPS診斷面板於下一次刷新顯示新 seed。iPhone 真機未測。
+
+### M09 v0.9.0 歷史驗證
+
 驗證分支 [Actions](https://github.com/Lucypigr/Diep-gg/actions/runs/49773835144)：481 Vitest＋37 Playwright＝518項全數通過；[測試截圖及五種子報表](https://github.com/Lucypigr/Diep-gg/actions/runs/49773835144/artifacts/16987556765)。同runner SwiftShader 1280×720 正常高畫質 v0.8.2→v0.9.0 15.98→16.04 FPS，固定密集彈道10.15→10.11 FPS，效能模式25.59 FPS（10秒）。非iPhone真機。
 
 正式發布 [f5062af](https://github.com/Lucypigr/Diep-gg/commit/f5062af72f60fba60233edac97298c920308a28b)：[main Actions](https://github.com/Lucypigr/Diep-gg/actions/runs/49776833068) 481 Vitest＋37 Playwright共518項全數通過並部署成功；[正式驗證截圖與報表](https://github.com/Lucypigr/Diep-gg/actions/runs/49776833068/artifacts/16989413147)。正式站實際核對 v0.9.0、正常入口50/50與八屬性入口、隔離50人核心事件預告、啟動、雷達、實戰與血條。

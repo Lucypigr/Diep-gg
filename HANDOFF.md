@@ -1,7 +1,7 @@
 # CORE EVOLUTION 開發交接
 2026-12-17（台灣）｜v0.9.1 肉鴿變異隨機性修復
 - 基準 main cb6f193dec1efb2cd22f5da3e2df65bbe4f19fda（v0.9.0，M10 尚未開始）。src/main.ts 於正式模式 restart()（開始及重開共用入口）更新 seed；URL 顯式 seed 與隔離 scenario 固定種子維持。World／mutations／battlefield 既有種子流與候選快取無需重寫。
-- 82 項本機變異測試、TypeScript、正式建置通過；8種子首個三選一均不同、相同種子結果可重現。本機 Playwright 3/3 通過（正常入口／重開、固定 seed=0 與不同種子 Lv.5、手機跨門檻八次變異）；正式完整回歸／部署待CI確認。原32變異及50人競技不變。
+- 82 項本機變異測試、TypeScript、正式建置通過；8種子首個三選一均不同、相同種子結果可重現。本機 Playwright 3/3 通過（正常入口／重開、固定 seed=0 與不同種子 Lv.5、手機跨門檻八次變異）；正式發布 [bd600c8](https://github.com/Lucypigr/Diep-gg/commit/bd600c832534c106903551e1306e506e508b8a56)；[main Actions](https://github.com/Lucypigr/Diep-gg/actions/runs/50023343391) 482 Vitest＋38 Playwright＝520項全數通過，Pages部署成功。正式站 v0.9.1、50/50、重開種子 2746828 → 3834999934 已核對；FPS診斷面板於下一次刷新顯示新 seed。iPhone 真機未測。 原32變異及50人競技不變。
 - 無新增素材、未啟動 M10；Notion 未指定。
 
 2026-12-16（台灣）｜M09 v0.9.0
