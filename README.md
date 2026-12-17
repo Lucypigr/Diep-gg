@@ -7,7 +7,9 @@ v0.9.2 · M09.2 肉鴿變異大型擴充
 - 八類各 8 種，Lv.5～40 每五級三選一，最多 8 個；相容候選與種子回放保留，不恢復正式模式的舊技能樹。
 - 新增分裂彈匣、扇形火網、回旋彈頭、磁導彈頭；延時炸彈、重力爆破、連環引爆、雷區部署；破盾彈、遠距校準、致命節奏、穿透聚焦；應急護盾、偏轉力場、能源修復、動能裝甲；衝鋒震波、脫離引擎、動能穿刺、巡航推進；防禦無人機、修復無人機、集中火力、雷霆陣型；火焰、冰霜、電荷、腐蝕彈頭；相位彈頭、能量吸收、時間干擾、量子回擊。
 - 主選單「變異測試場」或 `?scenario=mutation-expansion-lab&seed=7291`：無舊技能的正式屬性規則，64 張卡及六套測試構築。原 `mutation-lab` 繼續保留舊技能相容場。50 人新變異混合壓力：`?scenario=mutation-expansion-stress&seed=7291`。
-- 本版驗證：本機 npm ci、TypeScript、514 項完整 Vitest（後續新增3項交互驗證及116項變異全數通過）、Vite、4 項受影響 Playwright 通過；完整 Actions 與部署結果待確認。iPhone 真機 FPS 待實測。
+- 遠端驗證 [Actions](https://github.com/Lucypigr/Diep-gg/actions/runs/50079001555)：517 Vitest＋41 Playwright＝558項全數通過；[測試截圖及報表](https://github.com/Lucypigr/Diep-gg/actions/runs/50079001555/artifacts/17129682389)。 已將驗證通過的 [898aed2](https://github.com/Lucypigr/Diep-gg/commit/898aed24a8fbe2fddc44ef9b2fc8cc4866f1bd9f) 推入 main；[正式部署](https://github.com/Lucypigr/Diep-gg/actions/runs/50082510781) 執行中。
+- 同runner SwiftShader 1280×720 高畫質 v0.9.1→v0.9.2：正常60秒 16.17→15.80 FPS（P95均116.7ms、最差200.1→183.4ms、模擬CPU 3419.5→3348.3ms）；固定192彈9.85→10.04 FPS（P95均216.7ms）；原32混合壓力8.11→8.09 FPS（P95 283.3→316.6ms）。新增64池50人壓力20秒9.55 FPS（P95 266.6ms、最差383.3ms、模擬19.42秒、峰值191彈／21召喚／17場域／22視效）。非iPhone真機。
+- 五個固定種子共250名參賽者，716次合法變異選擇、63種自然獲選，非法成長0；四局1500秒、一局1171.17秒最後存活者勝，首分鐘45／46／50／48／50人存活，結束4／2／6／1／5人；峰值53彈／22召喚／18場域。自然未選齊64種不代表未實作，32新增均有逐項行為測試。
 
 ### M09 v0.9.0 歷史驗證
 

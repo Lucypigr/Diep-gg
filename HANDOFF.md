@@ -3,7 +3,10 @@
 - 基準 main c2a3a203c1194e84d59b6d94f74546b357a7fc46；原發布 v0.9.1 bd600c832534c106903551e1306e506e508b8a56。
 - mutations.ts / mutation-combat.ts / combat.ts / skill-combat.ts / advanced-skills.ts / spatial.ts / world.ts：擴充64變異、共用事件及池；ai-build.ts 更新策略偏好；main.ts / mutation-menu.ts / arena-renderer.ts 擴充原創圖示、戰鬥標記、隔離測試場。
 - 原520測試均保留覆蓋（資料總數與版本斷言相應更新），新增32逐項效果與交互、手機／高密度 E2E。五種子報表沿用 reports/m09-five-seeds.json。Actions 配對基準改為 v0.9.1。
-- 本機完整 Vitest 514、變異117（含最新三個交互）、受影響 Playwright 4/4、型別與建置通過；正式 CI 及部署待確認。Notion 搜尋無本遊戲專屬頁，不寫入其他專案。M10 未開始。
+- 遠端驗證 [Actions](https://github.com/Lucypigr/Diep-gg/actions/runs/50079001555)：517 Vitest＋41 Playwright＝558項全數通過；[測試截圖及報表](https://github.com/Lucypigr/Diep-gg/actions/runs/50079001555/artifacts/17129682389)。 已將驗證通過的 [898aed2](https://github.com/Lucypigr/Diep-gg/commit/898aed24a8fbe2fddc44ef9b2fc8cc4866f1bd9f) 推入 main；[正式部署](https://github.com/Lucypigr/Diep-gg/actions/runs/50082510781) 執行中。
+- 同runner SwiftShader 1280×720 高畫質 v0.9.1→v0.9.2：正常60秒 16.17→15.80 FPS（P95均116.7ms、最差200.1→183.4ms、模擬CPU 3419.5→3348.3ms）；固定192彈9.85→10.04 FPS（P95均216.7ms）；原32混合壓力8.11→8.09 FPS（P95 283.3→316.6ms）。新增64池50人壓力20秒9.55 FPS（P95 266.6ms、最差383.3ms、模擬19.42秒、峰值191彈／21召喚／17場域／22視效）。非iPhone真機。
+- 五個固定種子共250名參賽者，716次合法變異選擇、63種自然獲選，非法成長0；四局1500秒、一局1171.17秒最後存活者勝，首分鐘45／46／50／48／50人存活，結束4／2／6／1／5人；峰值53彈／22召喚／18場域。自然未選齊64種不代表未實作，32新增均有逐項行為測試。
+- 本機完整瀏覽器回歸40項通過，舊v0.9.1混合負載一次未達75%模擬時間門檻，單項重跑通過；未調整門檻。 Notion 搜尋無本遊戲專屬頁，不寫入其他專案。M10 未開始。
 
 2026-12-17（台灣）｜v0.9.1 肉鴿變異隨機性修復
 - 基準 main cb6f193dec1efb2cd22f5da3e2df65bbe4f19fda（v0.9.0，M10 尚未開始）。src/main.ts 於正式模式 restart()（開始及重開共用入口）更新 seed；URL 顯式 seed 與隔離 scenario 固定種子維持。World／mutations／battlefield 既有種子流與候選快取無需重寫。
