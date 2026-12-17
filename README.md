@@ -1,7 +1,13 @@
 # 鋼核進化 CORE EVOLUTION
-v0.9.1 · M09 動態戰場與特殊資源（變異隨機性修補）
+v0.9.2 · M09.2 肉鴿變異大型擴充
 
-正式發布 [bd600c8](https://github.com/Lucypigr/Diep-gg/commit/bd600c832534c106903551e1306e506e508b8a56)；[main Actions](https://github.com/Lucypigr/Diep-gg/actions/runs/50023343391) 482 Vitest＋38 Playwright＝520項全數通過，Pages部署成功。正式站 v0.9.1、50/50、重開種子 2746828 → 3834999934 已核對；FPS診斷面板於下一次刷新顯示新 seed。iPhone 真機未測。
+前版 v0.9.1 正式發布 [bd600c8](https://github.com/Lucypigr/Diep-gg/commit/bd600c832534c106903551e1306e506e508b8a56)；[main Actions](https://github.com/Lucypigr/Diep-gg/actions/runs/50023343391) 482 Vitest＋38 Playwright＝520項全數通過，Pages部署成功。正式站 v0.9.1、50/50、重開種子 2746828 → 3834999934 已核對；FPS診斷面板於下一次刷新顯示新 seed。iPhone 真機未測。
+
+### M09.2 64 種肉鴿變異
+- 八類各 8 種，Lv.5～40 每五級三選一，最多 8 個；相容候選與種子回放保留，不恢復正式模式的舊技能樹。
+- 新增分裂彈匣、扇形火網、回旋彈頭、磁導彈頭；延時炸彈、重力爆破、連環引爆、雷區部署；破盾彈、遠距校準、致命節奏、穿透聚焦；應急護盾、偏轉力場、能源修復、動能裝甲；衝鋒震波、脫離引擎、動能穿刺、巡航推進；防禦無人機、修復無人機、集中火力、雷霆陣型；火焰、冰霜、電荷、腐蝕彈頭；相位彈頭、能量吸收、時間干擾、量子回擊。
+- 主選單「變異測試場」或 `?scenario=mutation-expansion-lab&seed=7291`：無舊技能的正式屬性規則，64 張卡及六套測試構築。原 `mutation-lab` 繼續保留舊技能相容場。50 人新變異混合壓力：`?scenario=mutation-expansion-stress&seed=7291`。
+- 本版驗證：本機 npm ci、TypeScript、514 項完整 Vitest（後續新增2項交互驗證及116項變異全數通過）、Vite、4 項受影響 Playwright 通過；完整 Actions 與部署結果待確認。iPhone 真機 FPS 待實測。
 
 ### M09 v0.9.0 歷史驗證
 
@@ -33,7 +39,7 @@ M08.1 驗證分支 [2a39bef](https://github.com/Lucypigr/Diep-gg/commit/2a39bef5
 - Lv.5、10、15、20、25、30、35、40 各一次三選一，最多8種不同變異，不消耗屬性點。跨級先按實際門檻順序處理進化與變異；按狀態欄「變異」查看本局能力。AI使用同樣三選一規則。
 - AI：原16種構築方向、八個性及五難度，改為八屬性權重配點，仍依職業、變異、近期戰鬥及觀察調整。正式模式不搜尋舊融合天賦；保留有限感知及戰術反制。結算顯示屬性、變異及戰績。
 - AI構築觀摩：主選單「舊構築反制觀摩」或 `?scenario=ai-build-demo&diagnostics=1`，隔離五種合法高等構築交戰。FPS診斷顯示附近可見AI、規劃與反制可信度。正常入口不顯示對手的隱藏構築。
-- 變異測試場：主選單「變異測試場」或 `?scenario=mutation-lab`，選擇職業後點「變異」，可檢視32種變異、加入單項測試或載入六套合法技能構築。時空回溯加入既有共用能力鍵。隔離壓力：`?scenario=mutation-stress&seed=7291`；跨門檻驗證：`?scenario=mutation-test`。
+- 變異測試場：主選單「變異測試場」或 `?scenario=mutation-lab`，選擇職業後點「變異」，可檢視64種變異、加入單項測試或載入六套合法技能構築。時空回溯加入既有共用能力鍵。隔離壓力：`?scenario=mutation-stress&seed=7291`；跨門檻驗證：`?scenario=mutation-test`。
 - 舊技能相容測試場：主選單「舊技能相容測試場」或 `?scenario=skill-lab`，提供39點、十二套合法構築（M05六套＋M06六套）與固定／移動目標；不影響正式戰局。`?scenario=skill-stress` 是50人混合技能壓力情境，測試機淘汰後仍持續量測其他存活 AI（僅隔離診斷，不改正式死亡流程）。
 - 職業測試場：主選單「職業測試場」或 `?scenario=job-lab`，可切換全部 25 種形態、測試目標與障礙，不計正式戰績。`?scenario=profession-stress` 為 50 輛混合形態合法投射物及能力密集負載；`?scenario=evolution-test` 為隔離的大 XP 碎片進化測試。
 - 預設 50 輛坦克，單局淘汰、25 分鐘上限；每拾取 100 XP 得 1 分、擊殺得 20 分，時間到只比較存活者。

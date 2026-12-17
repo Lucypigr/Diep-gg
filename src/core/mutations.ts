@@ -11,11 +11,17 @@ export type Mutation={id:string,name:string,family:typeof MUTATION_FAMILIES[numb
 const h=(t:Tank,...ids:string[])=>ids.some(id=>t.progress.skills.has(id));
 export const mutated=(t:Tank,id:string)=>t.mutation.owned.has(id);
 const all=()=>true, projectile=(t:Tank)=>!['beam','pulse'].includes(job(t.job).weapon);
-const explosion=(t:Tank)=>job(t.job).area>0&&['shell','inferno','missile'].includes(job(t.job).weapon)||h(t,'explosive','mines')||h(t,'dashWave')&&dash(t)||h(t,'selfDestruct')&&summon(t)||mutated(t,'miniNuke')||mutated(t,'martyr')&&summon(t)||mutated(t,'shieldBurst')&&shield(t);
-const summon=(t:Tank)=>job(t.job).deploy>0||h(t,'scout','turret')||mutated(t,'satellite')||mutated(t,'factory');
-const shield=(t:Tank)=>job(t.job).shield>0||h(t,'energyShield')||h(t,'conversion')&&job(t.job).base.maxHp+(h(t,'armor')?V('armor')[0]:0)>100||mutated(t,'parasite');
+const explosion=(t:Tank)=>job(t.job).area>0&&['shell','inferno','missile'].includes(job(t.job).weapon)||h(t,'explosive','mines')||h(t,'dashWave')&&dash(t)||h(t,'selfDestruct')&&summon(t)||mutated(t,'delayBomb')||mutated(t,'mineLayer')||mutated(t,'miniNuke')||mutated(t,'blackAmmo')&&mutated(t,'gravityBlast')||mutated(t,'martyr')&&summon(t)||mutated(t,'shieldBurst')&&shield(t);
+const primaryExplosion=(t:Tank)=>['shell','inferno','missile'].includes(job(t.job).weapon)||h(t,'explosive','mines')||owns(t,'miniNuke','delayBomb','mineLayer')||owns(t,'blackAmmo')&&owns(t,'gravityBlast');
+const summon=(t:Tank)=>job(t.job).deploy>0||h(t,'scout','turret')||mutated(t,'satellite')||mutated(t,'factory')||mutated(t,'guardDroneM')||mutated(t,'repairDroneM');
+const shield=(t:Tank)=>job(t.job).shield>0||h(t,'energyShield')||h(t,'conversion')&&job(t.job).base.maxHp+(h(t,'armor')?V('armor')[0]:0)>100||mutated(t,'parasite')||mutated(t,'emergencyShield');
 const dash=(t:Tank)=>job(t.job).ability==='dash'||h(t,'dashSkill');
-const fire=(t:Tank)=>job(t.job).weapon==='inferno'||h(t,'flame','fourPhase')||h(t,'plasmaBlast','residue')&&explosion(t)||mutated(t,'chaos');
+const fire=(t:Tank)=>job(t.job).weapon==='inferno'||h(t,'flame','fourPhase')||h(t,'plasmaBlast','residue')&&explosion(t)||mutated(t,'chaos')||mutated(t,'flameM');
+const owns=(t:Tank,...ids:string[])=>ids.some(id=>mutated(t,id));
+const pierce=(t:Tank)=>projectile(t)&&(t.stats.pierce>0||h(t,'pierce','chargePierce')||owns(t,'returnBullet','kineticPierce'));
+const attackingSummon=(t:Tank)=>job(t.job).deploy>0||h(t,'scout','turret')||owns(t,'satellite','factory')||owns(t,'swarmSplit')&&summon(t);
+const twoSummons=(t:Tank)=>job(t.job).deploy+Number(h(t,'scout'))+Number(h(t,'turret'))+Number(mutated(t,'satellite'))+2*Number(mutated(t,'factory'))+Number(mutated(t,'guardDroneM'))+Number(mutated(t,'repairDroneM'))+2*Number(mutated(t,'swarmSplit')&&summon(t))>=2;
+const deflection=(t:Tank)=>job(t.job).id==='fortress'||h(t,'deflect','absorbEnergy')||owns(t,'deflectM','absorbM');
 const define=(id:string,name:string,f:number,description:string,condition:string,limit:string,values:number[],compatible:(t:Tank)=>boolean=all,synergy:(t:Tank)=>boolean=compatible):Mutation=>({id,name,family:MUTATION_FAMILIES[f],description,condition,limit,values,compatible,synergy});
 export const MUTATIONS:Mutation[]=[
 define('doubleCore','雙重核心',0,'每 4 秒額外重複主武器一次，威力 70%。','主武器開火','衍生攻擊不觸發',[4,.7],all,t=>h(t,'multishot','split')||job(t.job).family==='assault'||rank(t.progress,'rate')>=3),
@@ -50,12 +56,45 @@ define('rewind','時空回溯',7,'主動能力：返回約 3 秒前安全位置�
 define('blackAmmo','黑洞彈藥',7,'每 7 秒主攻擊附帶微型重力彈，命中建立半徑 110 吸引區。','主武器開火','場域 1.8 秒，有限牽引',[7,110,1.8],all,t=>h(t,'gravityTrap','gravityBomb')||job(t.job).family==='anomaly'),
 define('shadow','影子複製',7,'每 9 秒開火生成短暫幻影，模仿後續主武器。','主武器開火','持續 2.5 秒、45% 威力、最多 1 個',[9,2.5,.45],all,t=>h(t,'split','multishot')),
 define('unstable','不穩定核心',7,'每 10 秒前 3 秒直接傷害 +40%，移速 −25%。','週期狀態','強化與副作用同時存在',[10,3,.4,.25],all,t=>job(t.job).family==='energy')
+,
+define('splitMag','分裂彈匣',0,'主投射物首次命中分裂兩枚，各 30% 傷害。','主彈首次命中','衍生彈不分裂；間隔 0.35 秒',[2,.30,.35],projectile,t=>projectile(t)&&owns(t,'fanFire','magnetic')),
+define('fanFire','扇形火網',0,'每 3 波主攻擊額外兩枚側彈，各 45% 威力。','主投射物開火','衍生彈不觸發其他主彈變異',[3,.45,.23],projectile,t=>projectile(t)&&owns(t,'splitMag','magnetic','doubleCore')),
+define('returnBullet','回旋彈頭',0,'每 3 波主彈增加 1 穿透，飛行 55% 原射程後轉向返回。','實體主投射物','總壽命 1.7 倍；返程可再命中一次，牆壁仍阻擋',[3,.55,1.7],projectile,t=>projectile(t)&&owns(t,'penetrationFocus','phaseM')),
+define('magnetic','磁導彈頭',0,'主彈在 420 距離內追蹤可見敵方，每秒最多轉向 1.35 弧度。','實體主投射物','不得穿牆鎖定；返程優先',[420,1.35],projectile,t=>projectile(t)&&owns(t,'splitMag','fanFire')),
+define('delayBomb','延時炸彈',1,'主攻擊命中敵方每 3 秒附加 0.7 秒後爆炸，半徑 85、60% 武器傷害。','直接主攻擊命中敵方','最多 3 個延時場；不重複附加',[3,.7,85,.6],all,explosion),
+define('gravityBlast','重力爆破',1,'每 2.5 秒一次主爆炸先產生 0.55 秒牽引，然後引爆原爆炸。','主爆炸／黑洞彈','限 3 場；延後引爆不再次牽引',[2.5,.55,100],t=>primaryExplosion(t)||mutated(t,'blackAmmo')),
+define('chainExplosion','連環引爆',1,'主爆炸擊殺敵坦克後 0.15 秒追加半徑 95、75% 武器傷害的爆炸。','主爆炸擊殺','2 秒冷卻，次爆不連鎖',[2,.15,95,.75],primaryExplosion),
+define('mineLayer','雷區部署',1,'移動時每 5 秒部署一枚地雷，敵人靠近 40 觸發半徑 76 的爆炸。','移動速度 > 35','最多 3 枚、12 秒壽命、65% 武器傷害',[5,3,12,40,76,.65],all,t=>owns(t,'cruise','gravityBlast','fragmentStorm')),
+define('shieldPiercer','破盾彈',2,'直接主攻擊對護盾消耗提高 65%。','主武器命中護盾','不額外提高對生命的傷害',[1.65],all,t=>job(t.job).family==='sniper'||owns(t,'lethalRhythm')),
+define('rangeCalibrate','遠距校準',2,'距離超過原武器射程的 35% 後逐步增加傷害，最遠 +30%。','主攻擊實際命中距離','最大 30%，不作用於衍生傷害',[.35,.30],all,t=>job(t.job).family==='sniper'||rank(t.progress,'velocity')>=3),
+define('lethalRhythm','致命節奏',2,'4 次有效敵方主攻擊命中後，下一波主攻擊必定暴擊 150%。','敵坦克或召喚物扣血','滿額不再累積；消耗一波攻擊',[4,1.5],all,t=>owns(t,'fanFire','overdrive','deathMark')),
+define('penetrationFocus','穿透聚焦',2,'主彈穿透後每次提高後續傷害 20%，最多 2 次。','具有穿透能力的主彈','最高 +40%；不增加穿透次數',[.20,2],pierce),
+define('emergencyShield','應急護盾',3,'單次敵方傷害扣除至少 15% 最大生命時生成 30 點臨時護盾。','存活且受到重創','10 秒冷卻、持續 5 秒、不與臨時盾相加',[.15,30,5,10],all,t=>owns(t,'shieldBurst','parasite','glass')),
+define('deflectM','偏轉力場',3,'每 5 秒擋下一枚命中的非反射主投射物，反向發射 40% 威力。','敵方主投射物即將命中','反射彈不可再次偏轉',[5,.4],all,t=>owns(t,'quantumM','emergencyShield')),
+define('energyRepair','能源修復',3,'拾取能源恢復 1～4% 最大生命（依 XP），每 1.5 秒一次。','拾取實體能源且生命未滿','單次最多 4%，不增加 XP',[1.5,.01,.04],all,t=>rank(t.progress,'recovery')>0||owns(t,'glass')),
+define('kineticArmor','動能裝甲',3,'速度達基礎移速 75% 時減傷 18%。','高速移動','停止或減速立即失效',[.75,.18],all,t=>dash(t)||rank(t.progress,'mobility')>=3),
+define('dashWaveM','衝鋒震波',4,'衝刺結束時發出半徑 105、傷害 24 的震波。','實際衝刺結束','每次衝刺一次，不引爆衍生效果',[105,24],dash),
+define('escapeEngine','脫離引擎',4,'遭敵方扣血後移速 +20%，持續 2 秒。','敵方有效傷害','6 秒冷卻，不與其他變異移速加成累乘',[.20,2,6],all,t=>owns(t,'kineticArmor','glass')),
+define('kineticPierce','動能穿刺',4,'速度達 75% 時發射的主投射物增加 1 穿透。','高速移動開火','僅主彈，光束不適用',[.75,1],projectile,t=>projectile(t)&&(dash(t)||rank(t.progress,'mobility')>=3||owns(t,'penetrationFocus'))),
+define('cruise','巡航推進',4,'移動且停火 3 秒逐步提高移速至 +25%。','速度超過 50% 基礎移速','停下或開火後 1 秒消退',[3,.25],all,t=>owns(t,'kineticArmor','torrent','factory')),
+define('guardDroneM','防禦無人機',5,'自動部署一架護航無人機，每 3 秒攔截一枚 75 範圍內敵方彈。','自動部署、彈道接近','最多 1 架，35 秒壽命，8 秒重建間隔',[3,75,8],all,summon),
+define('repairDroneM','修復無人機',5,'自動部署一架修復機，每 4 秒回復附近受傷友方召喚物 12% 或主人 5% 生命。','250 範圍內受傷友方','最多 1 架，35 秒壽命，8 秒重建間隔',[4,250,.12,.05,8],all,summon),
+define('focusFireM','集中火力',5,'主攻擊實際命中敵方後，召喚物優先攻擊該敵 4 秒。','可見敵方受有效命中','仍遵守召喚物射程、視線及主人距離',[4],attackingSummon),
+define('arcFormation','雷霆陣型',5,'每 1.5 秒最多 5 架友方召喚物間生成電弧，每目標 9 傷害。','至少兩架召喚物，距離 ≤ 190','每次每目標僅命中一次，主人 450 範圍內',[1.5,9,190,450,5],twoSummons),
+define('flameM','火焰彈頭',6,'主攻擊附加燃燒：4 秒、每層每秒 2 傷害，最多 3 層。','敵坦克受主攻擊有效傷害','同次攻擊同元素只上一次；永燃之火可延長',[4,2,3],all,t=>owns(t,'eternalFire','chaos')),
+define('frostM','冰霜彈頭',6,'主攻擊附加冰霜：4 秒每層減速 8%，最多 4 層。','敵坦克受主攻擊有效傷害','共用冰霜上限，不重複上層',[4,.08,4],all,t=>owns(t,'frostPulse')),
+define('chargeM','電荷彈頭',6,'主攻擊附加電荷，4 秒內 3 層放電 8 傷害。','敵坦克受主攻擊有效傷害','共用電荷層數，不重複放電',[4,3,8],all,t=>owns(t,'thunderEngine')),
+define('corrosionM','腐蝕彈頭',6,'主攻擊附加腐蝕：4 秒每層易傷 5%，最多 3 層。','敵坦克受主攻擊有效傷害','共用腐蝕上限，不重複堆疊',[4,.05,3],all,t=>owns(t,'chaos','flameM')),
+define('phaseM','相位彈頭',7,'主投射物可穿越一處障礙。','剩餘射程能完整穿過障礙','每枚主彈最多一處，仍受地圖邊界限制',[1],projectile,t=>projectile(t)&&owns(t,'magnetic','returnBullet')),
+define('absorbM','能量吸收',7,'每 6 秒吸收一枚來襲主彈，減少主動能力剩餘冷卻 0.8 秒。','敵方非反射主彈命中','有冷卻；不能重置已消耗能力',[6,.8],all,t=>job(t.job).ability!=='none'||owns(t,'rewind','quantumM')),
+define('timeField','時間干擾',7,'每 8 秒生成半徑 130、持續 3 秒的局部投射物減速區，敵彈速度 −40%。','自動生成','最多 1 區；離開恢復速度，不改全局時間',[8,130,3,.6],all,t=>owns(t,'blackAmmo','deflectM')),
+define('quantumM','量子回擊',7,'吸收或偏轉敵彈時額外發射一枚反擊彈，威力為來襲彈的 60%，最多 24。','成功吸收或偏轉','3 秒冷卻，反擊彈不再反射',[3,.6,24],deflection)
 ];
 export const MUTATION_MAP=new Map(MUTATIONS.map(m=>[m.id,m]));
 export const MV=(id:string)=>MUTATION_MAP.get(id)!.values;
 export type Offer={level:number,ids:string[]};
-export type MutationState={owned:Set<string>,claimed:Set<number>,offer:Offer|null,rng:()=>number,seen:Record<string,number>,counts:Record<string,number>,next:Record<string,number>,heat:number,heatUntil:number,rest:number,revenge:boolean,markId:number,markHits:number,markUntil:number,tempShield:number,tempUntil:number,desperateUsed:boolean,fort:number,huntUntil:number,boostReady:number,production:number,charge:number,shotElement?:number,shotPower:number,beamPower:number,beamElement?:number,history:{x:number,y:number,time:number}[],chargeAim:number,steady:number,shadowUntil:number,shadowX:number,shadowY:number,lastBody:number,turnUntil:number,echoBeams:{x:number,y:number,a:number,life:number,tick:number,damage:number,follow:boolean}[]};
-export function mutationState(seed:number):MutationState{return {owned:new Set(),claimed:new Set(),offer:null,rng:randomSeed(seed),seen:{},counts:{},next:{},heat:0,heatUntil:0,rest:0,revenge:false,markId:0,markHits:0,markUntil:0,tempShield:0,tempUntil:0,desperateUsed:false,fort:0,huntUntil:0,boostReady:0,production:0,charge:0,shotPower:1,beamPower:1,history:[],chargeAim:0,steady:0,shadowUntil:0,shadowX:0,shadowY:0,lastBody:0,turnUntil:0,echoBeams:[]};}
+export type MutationState={owned:Set<string>,claimed:Set<number>,offer:Offer|null,rng:()=>number,seen:Record<string,number>,counts:Record<string,number>,next:Record<string,number>,heat:number,heatUntil:number,rest:number,revenge:boolean,markId:number,markHits:number,markUntil:number,tempShield:number,tempUntil:number,desperateUsed:boolean,fort:number,huntUntil:number,boostReady:number,production:number,charge:number,shotElement?:number,shotPower:number,beamPower:number,beamElement?:number,history:{x:number,y:number,time:number}[],chargeAim:number,steady:number,shadowUntil:number,shadowX:number,shadowY:number,lastBody:number,turnUntil:number,rhythm:number;shotCritical:boolean;beamCritical:boolean;cruise:number;wasDash:boolean;escapeUntil:number;echoBeams:{x:number,y:number,a:number,life:number,tick:number,damage:number,follow:boolean}[]};
+export function mutationState(seed:number):MutationState{return {owned:new Set(),claimed:new Set(),offer:null,rng:randomSeed(seed),seen:{},counts:{},next:{},heat:0,heatUntil:0,rest:0,revenge:false,markId:0,markHits:0,markUntil:0,tempShield:0,tempUntil:0,desperateUsed:false,fort:0,huntUntil:0,boostReady:0,production:0,charge:0,shotPower:1,beamPower:1,history:[],chargeAim:0,steady:0,shadowUntil:0,shadowX:0,shadowY:0,lastBody:0,turnUntil:0,rhythm:0,shotCritical:false,beamCritical:false,cruise:0,wasDash:false,escapeUntil:0,echoBeams:[]};}
 export function mutationStats(t:Tank,stats:Stats){if(mutated(t,'glass'))stats.maxHp*=MV('glass')[1];return stats;}
 export function nextMilestone(t:Tank){const m=MUTATION_LEVELS.find(l=>l<=t.progress.level&&!t.mutation.claimed.has(l));const e=evolutionChoices(t.job,t.progress.level).length?(job(t.job).stage===0?8:22):Infinity;if(m!==undefined&&m<e)return {kind:'mutation' as const,level:m};if(e!==Infinity)return {kind:'evolve' as const,level:e};return m!==undefined?{kind:'mutation' as const,level:m}:undefined;}
 export function offerMutation(t:Tank):Offer|null{const n=t.mutation;if(n.offer)return n.offer;const step=nextMilestone(t);if(step?.kind!=='mutation'||!t.alive)return null;

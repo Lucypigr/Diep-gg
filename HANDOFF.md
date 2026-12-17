@@ -1,4 +1,10 @@
 # CORE EVOLUTION 開發交接
+2026-12-17（台灣）｜M09.2 v0.9.2 肉鴿變異大型擴充
+- 基準 main c2a3a203c1194e84d59b6d94f74546b357a7fc46；原發布 v0.9.1 bd600c832534c106903551e1306e506e508b8a56。
+- mutations.ts / mutation-combat.ts / combat.ts / skill-combat.ts / advanced-skills.ts / spatial.ts / world.ts：擴充64變異、共用事件及池；ai-build.ts 更新策略偏好；main.ts / mutation-menu.ts / arena-renderer.ts 擴充原創圖示、戰鬥標記、隔離測試場。
+- 原520測試均保留覆蓋（資料總數與版本斷言相應更新），新增32逐項效果與交互、手機／高密度 E2E。五種子報表沿用 reports/m09-five-seeds.json。Actions 配對基準改為 v0.9.1。
+- 本機完整 Vitest 514、變異116（含最新兩個交互）、受影響 Playwright 4/4、型別與建置通過；正式 CI 及部署待確認。Notion 搜尋無本遊戲專屬頁，不寫入其他專案。M10 未開始。
+
 2026-12-17（台灣）｜v0.9.1 肉鴿變異隨機性修復
 - 基準 main cb6f193dec1efb2cd22f5da3e2df65bbe4f19fda（v0.9.0，M10 尚未開始）。src/main.ts 於正式模式 restart()（開始及重開共用入口）更新 seed；URL 顯式 seed 與隔離 scenario 固定種子維持。World／mutations／battlefield 既有種子流與候選快取無需重寫。
 - 82 項本機變異測試、TypeScript、正式建置通過；8種子首個三選一均不同、相同種子結果可重現。本機 Playwright 3/3 通過（正常入口／重開、固定 seed=0 與不同種子 Lv.5、手機跨門檻八次變異）；正式發布 [bd600c8](https://github.com/Lucypigr/Diep-gg/commit/bd600c832534c106903551e1306e506e508b8a56)；[main Actions](https://github.com/Lucypigr/Diep-gg/actions/runs/50023343391) 482 Vitest＋38 Playwright＝520項全數通過，Pages部署成功。正式站 v0.9.1、50/50、重開種子 2746828 → 3834999934 已核對；FPS診斷面板於下一次刷新顯示新 seed。iPhone 真機未測。 原32變異及50人競技不變。

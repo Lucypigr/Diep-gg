@@ -41,7 +41,7 @@ test('death settlement and replay',async({page})=>{await start(page,'?scenario=d
 
 test('M02 public entry, scoreboard, radar and repeated restarts',async({page})=>{
  await page.setViewportSize({width:1280,height:720});await start(page);
- const d=await diag(page);expect(d.version).toBe('0.9.1');await expect(page.locator('.brand small')).toContainText('M09 · v0.9.1');expect(d.tanks).toBe(50);expect(d.alive).toBe(50);
+ const d=await diag(page);expect(d.version).toBe('0.9.2');await expect(page.locator('.brand small')).toContainText('M09.2 · v0.9.2');expect(d.tanks).toBe(50);expect(d.alive).toBe(50);
  await expect(page.locator('#alive')).toHaveText('50 / 50');await expect(page.locator('#ranking li')).toHaveCount(10);await page.locator('#rankToggle').click();await expect(page.locator('#ranking')).toBeHidden();await page.locator('#rankToggle').click();await expect(page.locator('#ranking')).toBeVisible();
  await page.screenshot({path:'test-results/m02-arena.png'});
  let previous=d.seed;expect(Number.isInteger(previous)).toBe(true);
@@ -64,9 +64,9 @@ test('M09.1 URL seed holds on replay, Lv.5 offers replay exactly and vary with s
 test('M02 continuous 60-second real browser performance',async({page})=>{
  test.setTimeout(110000);await installProbe(page,'high');await benchmark(page,'?seed=7291','m09-high-60sec',60);
 });
-test('M09 matched v0.8.2 baseline on same runner',async({page})=>{
+test('M09.2 matched v0.9.1 baseline on same runner',async({page})=>{
  test.skip(!process.env.M021_BASELINE_DIR,'Locked baseline build supplied by CI');
- test.setTimeout(110000);await installProbe(page,'high');await benchmark(page,'http://127.0.0.1:4174/Diep-gg/?seed=7291','m082-baseline-60sec',60);
+ test.setTimeout(110000);await installProbe(page,'high');await benchmark(page,'http://127.0.0.1:4174/Diep-gg/?seed=7291','m091-baseline-60sec',60);
 });
 test('M02.1 standard and performance quality benchmarks, manual resolution',async({browser})=>{
  test.setTimeout(85000);
@@ -110,9 +110,9 @@ test('M03 live AI diagnostic combat screenshots and observed actions',async({pag
  fs.mkdirSync('test-results',{recursive:true});fs.writeFileSync('test-results/m03-ai-demo.json',JSON.stringify(records,null,2));console.log('M03_DEMO',JSON.stringify({actions:[...actions],hasAim,hasEscape}));
  expect(hasAim).toBe(true);expect(hasEscape).toBe(true);expect(actions.size).toBeGreaterThanOrEqual(2);
 });
-test('M09 fixed dense matched with exact v0.8.2',async({browser})=>{
+test('M09.2 fixed dense matched with exact v0.9.1',async({browser})=>{
  test.skip(!process.env.M021_BASELINE_DIR,'Published baseline supplied by CI');test.setTimeout(90000);
- for(const [port,label] of [[4174,'m082-fixed-dense'],[4173,'m09-fixed-dense']] as const){
+ for(const [port,label] of [[4174,'m091-fixed-dense'],[4173,'m09-fixed-dense']] as const){
   const context=await browser.newContext(),page=await context.newPage();await installProbe(page,'high');
   await benchmark(page,'http://127.0.0.1:'+port+'/Diep-gg/?scenario=render-stress&seed=7291',label,8);await context.close();
  }
@@ -212,7 +212,7 @@ test('M07 eight chronological offers across both evolutions, stable mobile rotat
 test('M07 isolated six mutation builds, actual firing and rewind',async({page})=>{
  test.setTimeout(150000);await page.setViewportSize({width:1280,height:720});await page.goto('?scenario=mutation-lab');await page.getByRole('button',{name:'進入戰場'}).click();await page.locator('[data-job=prototype]').click();await page.locator('#confirmJob').click();
  for(const id of ['infinite','swarm','nuclear','assassin','counterFort','blackhole']){
-  await page.locator('#mutations').click();await expect(page.locator('[data-mutation]')).toHaveCount(32);await page.locator('[data-mutation-build='+id+']').click();const d=await diag(page);expect(d.player.mutations).toHaveLength(3);expect(d.player.points+d.player.spent).toBe(39);await page.mouse.move(d.screen.x+210,d.screen.y);
+  await page.locator('#mutations').click();await expect(page.locator('[data-mutation]')).toHaveCount(64);await page.locator('[data-mutation-build='+id+']').click();const d=await diag(page);expect(d.player.mutations).toHaveLength(3);expect(d.player.points+d.player.spent).toBe(39);await page.mouse.move(d.screen.x+210,d.screen.y);
   if(id==='nuclear'){await page.keyboard.press('Space');}
   await page.mouse.down();await expect.poll(async()=>(await diag(page)).player.skillStats.shots,{timeout:12000}).toBeGreaterThan(0);
   if(id==='infinite'){await expect.poll(async()=>(await diag(page)).player.mutationCounts.spiral??0).toBeGreaterThan(0);await expect.poll(async()=>(await diag(page)).player.mutationCounts.shadow??0).toBeGreaterThan(0);}
@@ -231,9 +231,9 @@ test('M07 50 participant mixed mutations actual browser pressure',async({page})=
  await start(page,'?scenario=mutation-stress&seed=7291');await expect.poll(async()=>(await diag(page)).combat.peakFields,{timeout:10000}).toBeGreaterThan(0);await page.screenshot({path:'test-results/m08-mutation-stress-opening.png'});
 });
 
-test('M09 matched legacy mixed mutation render load using exact v0.8.2',async({page})=>{
+test('M09.2 matched legacy mixed mutation render load using exact v0.9.1',async({page})=>{
  test.skip(!process.env.M021_BASELINE_DIR,'Published baseline supplied by CI');test.setTimeout(90000);
- await installProbe(page,'high');await benchmark(page,'http://127.0.0.1:4174/Diep-gg/?scenario=mutation-stress&seed=7291','m082-baseline-mutation-stress',20);
+ await installProbe(page,'high');await benchmark(page,'http://127.0.0.1:4174/Diep-gg/?scenario=mutation-stress&seed=7291','m091-baseline-mutation-stress',20);
 });
 test('M08 AI build observation shows real opponents, actual counters and legal abilities',async({page})=>{
  test.setTimeout(60000);await page.setViewportSize({width:1280,height:720});await start(page,'?scenario=ai-build-demo&diagnostics=1&seed=7291');
@@ -268,7 +268,7 @@ test('M08.1 mobile portrait and landscape: live attribute purchase, no accidenta
  }
 });
 test('M08.1 public default is 50 attribute participants, legacy tree inaccessible during live game',async({page})=>{
- await start(page);const d=await diag(page);expect(d.version).toBe('0.9.1');expect(d.tanks).toBe(50);expect(d.growth).toBe('attributes');await page.locator('#skills').click();await expect(page.locator('#attributePanel')).toBeVisible();await expect(page.locator('[data-skill]')).toHaveCount(0);await expect(page.locator('[data-attribute=health]')).toBeDisabled();expect((await diag(page)).mode).toBe('playing');
+ await start(page);const d=await diag(page);expect(d.version).toBe('0.9.2');expect(d.tanks).toBe(50);expect(d.growth).toBe('attributes');await page.locator('#skills').click();await expect(page.locator('#attributePanel')).toBeVisible();await expect(page.locator('[data-skill]')).toHaveCount(0);await expect(page.locator('[data-attribute=health]')).toBeDisabled();expect((await diag(page)).mode).toBe('playing');
  await page.locator('#attributeClose').click();await page.locator('#pause').click();await page.getByRole('button',{name:'重新開始'}).click();expect((await diag(page)).player.spent).toBe(0);await expect(page.locator('#attributePanel')).toBeHidden();
 });
 test('M08.1 late 50-person attributes and mutations real browser load',async({page})=>{
@@ -348,4 +348,17 @@ test('M09 storm and gravity live mobile HUD, radar, touch and attribute panel in
 
 test('M09 50 participant actual active ancient core event mixed browser load',async({page})=>{
  test.setTimeout(90000);await installProbe(page,'high');const result=await benchmark(page,'?scenario=event-stress&event=core&seed=7291','m09-event-stress',20);const d=await diag(page);expect(result.samples.length).toBeGreaterThan(0);expect(d.tanks).toBe(50);expect(d.battlefield.counts?.pulses??d.battlefield.pulses).toBeGreaterThan(0);expect(d.battlefield.peakSpecial).toBeLessThanOrEqual(8);expect(d.peakBullets).toBeLessThanOrEqual(1300);await page.screenshot({path:'test-results/m09-event-stress.png'});
+});
+
+test('M09.2 64-mutation attribute-only lab, split-and-fan fire and new cards',async({page})=>{
+ test.setTimeout(90000);await page.setViewportSize({width:1280,height:720});await page.goto('?scenario=mutation-expansion-lab&seed=7291');await page.getByRole('button',{name:'進入戰場'}).click();await page.locator('[data-job=prototype]').click();await page.locator('#confirmJob').click();await page.locator('#mutations').click();await expect(page.locator('[data-mutation]')).toHaveCount(64);
+ await page.locator('[data-mutation-build=infinite]').click();const d=await diag(page);expect(d.growth).toBe('attributes');expect(d.player.skills).toHaveLength(0);expect(d.player.mutations).toEqual(['splitMag','fanFire','magnetic']);
+ await page.mouse.move(d.screen.x+220,d.screen.y);await page.mouse.down();await expect.poll(async()=>(await diag(page)).player.mutationCounts.fanFire??0,{timeout:15000}).toBeGreaterThan(0);await expect.poll(async()=>(await diag(page)).player.mutationCounts.splitMag??0,{timeout:15000}).toBeGreaterThan(0);await page.screenshot({path:'test-results/m092-split-fan.png'});await page.mouse.up();
+ await page.locator('#mutations').click();await page.locator('[data-mutation-build=nuclear]').click();const n=await diag(page);await page.mouse.move(n.screen.x+130,n.screen.y);await page.mouse.down();await expect.poll(async()=>(await diag(page)).player.mutationCounts.gravityBlast??0,{timeout:12000}).toBeGreaterThan(0);await expect.poll(async()=>(await diag(page)).player.mutationCounts.fragmentStorm??0,{timeout:12000}).toBeGreaterThan(0);await page.screenshot({path:'test-results/m092-gravity-nuke.png'});await page.mouse.up();
+});
+test('M09.2 new pool mobile portrait and landscape three-choice is stable',async({browser})=>{
+ const context=await browser.newContext({viewport:{width:390,height:844},isMobile:true,hasTouch:true});const page=await context.newPage();await page.goto('?scenario=mutation-test&seed=8101');await page.getByRole('button',{name:'進入戰場'}).tap();await expect(page.locator('[data-mutation]')).toHaveCount(3);const d=await diag(page);expect(d.mutationPool).toBe(64);expect(d.player.mutationOffer.ids).toContain('splitMag');await page.screenshot({path:'test-results/m092-choice-portrait.png'});await page.setViewportSize({width:844,height:390});await expect(page.locator('[data-mutation=splitMag]')).toBeVisible();expect((await diag(page)).player.mutationOffer).toEqual(d.player.mutationOffer);await page.locator('[data-mutation=splitMag]').tap();await page.screenshot({path:'test-results/m092-choice-landscape.png'});await page.locator('#confirmMutation').tap();expect((await diag(page)).player.mutations).toContain('splitMag');await context.close();
+});
+test('M09.2 50 mixed expanded mutations in attribute-only high density battle',async({page})=>{
+ test.setTimeout(90000);await installProbe(page,'high');const r=await benchmark(page,'?scenario=mutation-expansion-stress&seed=7291','m092-mixed-stress',20);const d=await diag(page);expect(d.growth).toBe('attributes');expect(d.tanks).toBe(50);expect(d.player.skills).toHaveLength(0);expect(d.loadedMutations.length).toBeGreaterThan(32);expect(d.combat.peakSummons).toBeLessThanOrEqual(128);expect(d.combat.peakFields).toBeLessThanOrEqual(100);expect(d.peakBullets).toBeLessThanOrEqual(1300);expect(r.samples.every(s=>s.mode==='playing')).toBe(true);await page.screenshot({path:'test-results/m092-stress.png'});
 });

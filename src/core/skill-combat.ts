@@ -5,7 +5,7 @@ import {lineClear} from './ai';
 import type {Tank,World} from './world';
 import type {Bullet} from './spatial';
 import type {Combat,Damageable,DamageKind} from './combat';
-export type AttackContext={mutationElement?:number,primary?:boolean;origin?:Vec;first?:boolean;explosion?:boolean;chain?:boolean;direction?:number;element?:number;critical?:boolean;marked?:boolean;event?:'direct'|'summon'|'derived'|'element'|'reactive'|'collision'|'explosion'};
+export type AttackContext={mutationCrit?:boolean,mutationElement?:number,primary?:boolean;origin?:Vec;first?:boolean;explosion?:boolean;chain?:boolean;direction?:number;element?:number;critical?:boolean;marked?:boolean;event?:'direct'|'summon'|'derived'|'element'|'reactive'|'collision'|'explosion'};
 type Mark={weakUntil:number;bombUntil:number,bomb:number};
 export type SkillState={lastShot:number;shots:number;streak:number;first:boolean;extraPierce:number;focusId:number;focusSince:number;focusCheck:number;focusTarget?:Vec;nextBarrage:number;nextMine:number;nextRefund:number;nextBlock:number;nextDeflect:number;nextCounter:number;counter:number;slowUntil:number;slow:number;fortUntil:number;lastStandUsed:boolean;marks:Map<number,Mark>;markedUntil:number;critHits:number;hitCount:number;totalDamage:number;shieldAbsorbed:number;nextBeamBlast:number;beamFirst:boolean;beamPierce:number};
 export const skillState=():SkillState=>({lastShot:-100,shots:0,streak:0,first:false,extraPierce:0,focusId:0,focusSince:0,focusCheck:0,nextBarrage:0,nextMine:0,nextRefund:0,nextBlock:0,nextDeflect:0,nextCounter:0,counter:0,slowUntil:0,slow:0,fortUntil:0,lastStandUsed:false,marks:new Map(),markedUntil:0,critHits:0,hitCount:0,totalDamage:0,shieldAbsorbed:0,nextBeamBlast:0,beamFirst:false,beamPierce:0});
@@ -33,7 +33,7 @@ export class SkillCombat{
  steer(b:Bullet,dt:number){if(b.returnAt===undefined||b.life>b.returnAt)return;const t=this.w.tanksById.get(b.owner);if(!t?.alive)return;
  const d=dist2(t,b);if(d<32**2){this.w.bullets.release(b);return;}const speed=Math.hypot(b.vx,b.vy),a=Math.atan2(b.vy,b.vx),next=a+clamp(delta(angle(b,t),a),-12*dt,12*dt);b.vx=Math.cos(next)*speed;b.vy=Math.sin(next)*speed;}
  bounce(b:Bullet,p:Vec,wall:Vec & {r:number}){if(!b.bounces)return false;let dx=p.x-wall.x,dy=p.y-wall.y,d=Math.hypot(dx,dy);if(d<1){dx=-b.vx;dy=-b.vy;d=Math.hypot(dx,dy)||1;}dx/=d;dy/=d;const dot=b.vx*dx+b.vy*dy;if(dot>=0)return false;b.vx-=2*dot*dx;b.vy-=2*dot*dy;b.x=wall.x+dx*(wall.r+b.r+.5);b.y=wall.y+dy*(wall.r+b.r+.5);b.bounces--;b.damage*=V('ricochet')[1];this.c.effect('shock',p,p,20,b.owner,.13);return true;}
- ctx(b:Bullet):AttackContext{return {primary:b.primary,origin:{x:b.originX??b.x,y:b.originY??b.y},first:b.first,element:b.elementOnly||b.primary?b.element:undefined,mutationElement:b.mutationElement,event:b.primary?'direct':b.summonAttack?'summon':'derived',direction:Math.atan2(-b.vy,-b.vx)};}
+ ctx(b:Bullet):AttackContext{return {primary:b.primary,origin:{x:b.originX??b.x,y:b.originY??b.y},first:b.first,element:b.elementOnly||b.primary?b.element:undefined,mutationElement:b.mutationElement,mutationCrit:b.mutationCrit,event:b.primary?'direct':b.summonAttack?'summon':'derived',direction:Math.atan2(-b.vy,-b.vx)};}
  tickTank(t:Tank,dt:number){if(!t.progress.skills.size)return;const n=t.skill,time=this.w.time;const active=t.command.fire;
  if(h(t,'saturation'))n.streak=clamp(n.streak+(active?dt:-dt*2),0,V('saturation')[0]);
  if(h(t,'focus')){if(!active){n.focusId=0;n.focusSince=time;}else if(time>=n.focusCheck){n.focusCheck=time+.20;const target=this.c.findTarget(t,t.id,t.stats.range,true,t.command.aim,.14);const id=target?.id??0;if(id!==n.focusId){n.focusId=id;n.focusSince=time;}n.focusTarget=target;}}
@@ -50,13 +50,13 @@ export class SkillCombat{
  let chance=(h(a,'critical')?V('critical')[0]:0)+(h(a,'critDamage')?V('critDamage')[1]:0);
  if(h(a,'focus')&&n.focusId===target.id&&time-n.focusSince>=V('focus')[0])chance+=V('focus')[1];
  n.hitCount++;
- if(chance>0&&this.w.rng()<chance){damage*=1.5+(h(a,'critDamage')?V('critDamage')[0]:0);n.critHits++;ctx.critical=true;this.c.effect('crit',target,target,30,owner,.21);
+ if(!ctx.critical&&chance>0&&this.w.rng()<chance){damage*=1.5+(h(a,'critDamage')?V('critDamage')[0]:0);n.critHits++;ctx.critical=true;this.c.effect('crit',target,target,30,owner,.21);
  if(h(a,'critRefund')&&time>=n.nextRefund&&a.native.cooldown>V('critRefund')[1]){a.native.cooldown=Math.max(V('critRefund')[1],a.native.cooldown-V('critRefund')[0]);n.nextRefund=time+V('critRefund')[2];}}
  return damage;}
  defense(t:Tank,d:number,owner:number,kind:DamageKind,ctx:AttackContext){const a=this.w.tanksById.get(owner),n=t.skill,time=this.w.time,direct=kind==='projectile'||kind==='beam'||kind==='ram';
  if(direct&&h(t,'block')&&time>=n.nextBlock){const bearing=ctx.direction??(a?angle(t,a):undefined);if(bearing!==undefined&&Math.abs(delta(t.aim,bearing))<=V('block')[1]){n.nextBlock=time+V('block')[0];this.c.effect('shield',t,t,43,t.id,.25);return 0;}}
  return d;}
- shieldMultiplier(owner:number,ctx:AttackContext){const a=this.w.tanksById.get(owner);return ctx.primary&&a&&h(a,'shieldBreak')?V('shieldBreak')[0]:1;}
+ shieldMultiplier(owner:number,ctx:AttackContext){const a=this.w.tanksById.get(owner);return Math.max(ctx.primary&&a&&h(a,'shieldBreak')?V('shieldBreak')[0]:1,this.c.mutations.shieldMultiplier(owner,ctx));}
  mitigation(t:Tank,d:number,owner:number,kind:DamageKind,ctx:AttackContext){const a=this.w.tanksById.get(owner);const direct=kind==='projectile'||kind==='beam'||kind==='ram';if(direct&&h(t,'composite'))d*=1-V('composite')[0]*(ctx.primary&&a&&h(a,'armorScan')?1-V('armorScan')[0]:1);return d*(1+t.advanced.corrosion);}
  lethal(t:Tank,damage:number){if(damage>=t.hp&&h(t,'lastStand')&&!t.skill.lastStandUsed){t.skill.lastStandUsed=true;this.c.effect('shield',t,t,65,t.id,.55);const survivor=Math.min(t.hp,Math.max(1,t.stats.maxHp*V('lastStand')[0]));return t.hp-survivor;}return damage;}
  onDamage(t:Tank,amount:number,owner:number,kind:DamageKind){if(amount<=0||owner===t.id||kind==='reactive')return;const time=this.w.time,n=t.skill;
@@ -70,7 +70,7 @@ export class SkillCombat{
  }
  killed(a:Tank|undefined,target:Tank,ctx:AttackContext){if(!a?.alive)return;this.c.advanced.killed(a);if(h(a,'nanites'))a.hp=Math.min(a.stats.maxHp,a.hp+a.stats.maxHp*V('nanites')[0]);if(ctx.explosion&&ctx.chain!==false&&h(a,'chainBlast')){const [r,d]=V('chainBlast');this.c.field(a.id,target,'chain',r,.15,a.stats.damage*d);}}
  // Primary explosion pipeline. Descendants call non-primary explosion and never reschedule.
- explode(p:Vec,owner:number,r:number,damage:number,primary:boolean,exclude?:number){const a=this.w.tanksById.get(owner);if(!a?.alive)return;let radius=r,d=damage;const now=this.w.time;
+ explode(p:Vec,owner:number,r:number,damage:number,primary:boolean,exclude?:number,skipGravity=false){const a=this.w.tanksById.get(owner);if(!a?.alive)return;if(primary&&!skipGravity&&this.c.mutations.beforeExplosion(a,p,r,damage,exclude))return;let radius=r,d=damage;const now=this.w.time;
  if(h(a,'explosive'))d*=V('explosive')[0];if(h(a,'blastRadius'))radius*=V('blastRadius')[0];if(h(a,'destruction')){d*=V('destruction')[0];radius*=V('destruction')[1];}
  this.c.area(p,owner,radius,d,exclude,'area',{explosion:true,chain:primary},h(a,'concussion'));this.c.effect('blast',p,p,radius,owner,.27);
  if(!primary)return;this.c.mutations.exploded(a,p,d);this.c.advanced.explosion(a,p,radius,damage);

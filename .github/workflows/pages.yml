@@ -26,25 +26,25 @@ jobs:
       - run: npm test -- --reporter=verbose
       - run: npm run build
       - run: npx playwright install --with-deps chromium
-      - name: Build exact published v0.8.2 baseline for matched rendering benchmark
+      - name: Build exact published v0.9.1 baseline for matched rendering benchmark
         run: |
-          git worktree add --detach "$RUNNER_TEMP/core-baseline" 05b18760f361c3bd325b8024db2df996520f308e
+          git worktree add --detach "$RUNNER_TEMP/core-baseline" bd600c832534c106903551e1306e506e508b8a56
           npm --prefix "$RUNNER_TEMP/core-baseline" ci
           npm --prefix "$RUNNER_TEMP/core-baseline" run build
           mkdir -p reports
           cp tests/ai-duel-fixtures.test.ts "$RUNNER_TEMP/core-baseline/tests/ai-duel-fixtures.test.ts"
-          npm --prefix "$RUNNER_TEMP/core-baseline" run test -- tests/ai-duel-fixtures.test.ts | tee reports/m082-baseline-matched-tactics.txt
-          cp "$RUNNER_TEMP/core-baseline/reports/matched-tactics.json" reports/m082-baseline-matched-tactics.json
-          cp "$RUNNER_TEMP/core-baseline/reports/high-level-cpu.json" reports/m082-baseline-high-level-cpu.json
-      - name: Measure M09 legacy-equivalent high-level CPU in isolation on the same runner
-        run: npm test -- tests/ai-duel-fixtures.test.ts | tee reports/m09-matched-tactics.txt
+          npm --prefix "$RUNNER_TEMP/core-baseline" run test -- tests/ai-duel-fixtures.test.ts | tee reports/m091-baseline-matched-tactics.txt
+          cp "$RUNNER_TEMP/core-baseline/reports/matched-tactics.json" reports/m091-baseline-matched-tactics.json
+          cp "$RUNNER_TEMP/core-baseline/reports/high-level-cpu.json" reports/m091-baseline-high-level-cpu.json
+      - name: Measure M09.2 legacy-equivalent high-level CPU in isolation on the same runner
+        run: npm test -- tests/ai-duel-fixtures.test.ts | tee reports/m092-matched-tactics.txt
       - run: npm run e2e
         env:
           M021_BASELINE_DIR: ${{ runner.temp }}/core-baseline
       - uses: actions/upload-artifact@v4
         if: always()
         with:
-          name: m09-validation
+          name: m092-validation
           path: |
             test-results/
             reports/
@@ -64,3 +64,4 @@ jobs:
     steps:
       - id: deployment
         uses: actions/deploy-pages@v4
+
