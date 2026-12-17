@@ -19,8 +19,9 @@ const dash=(t:Tank)=>job(t.job).ability==='dash'||h(t,'dashSkill');
 const fire=(t:Tank)=>job(t.job).weapon==='inferno'||h(t,'flame','fourPhase')||h(t,'plasmaBlast','residue')&&explosion(t)||mutated(t,'chaos')||mutated(t,'flameM');
 const owns=(t:Tank,...ids:string[])=>ids.some(id=>mutated(t,id));
 const pierce=(t:Tank)=>projectile(t)&&(t.stats.pierce>0||h(t,'pierce','chargePierce')||owns(t,'returnBullet','kineticPierce'));
-const attackingSummon=(t:Tank)=>job(t.job).deploy>0||h(t,'scout','turret')||owns(t,'satellite','factory')||owns(t,'swarmSplit')&&summon(t);
-const twoSummons=(t:Tank)=>job(t.job).deploy+Number(h(t,'scout'))+Number(h(t,'turret'))+Number(mutated(t,'satellite'))+2*Number(mutated(t,'factory'))+Number(mutated(t,'guardDroneM'))+Number(mutated(t,'repairDroneM'))+2*Number(mutated(t,'swarmSplit')&&summon(t))>=2;
+const droneSource=(t:Tank)=>job(t.job).deploy>0&&t.job!=='legion'||h(t,'scout')||owns(t,'satellite','factory','guardDroneM','repairDroneM');
+const attackingSummon=(t:Tank)=>job(t.job).deploy>0||h(t,'scout','turret')||owns(t,'satellite','factory')||owns(t,'swarmSplit')&&droneSource(t);
+const twoSummons=(t:Tank)=>{const j=job(t.job),extra=h(t,'multiDeploy')?V('multiDeploy')[0]:0,elite=Number(owns(t,'elite')),cap=(n:number)=>n?Math.max(1,n-elite):0;return cap(j.deploy?j.deploy+extra:0)+cap(h(t,'scout')?1+extra:0)+cap(h(t,'turret')?1+Number(extra>0):0)+Number(owns(t,'satellite'))+cap(owns(t,'factory')?2:0)+Number(owns(t,'guardDroneM'))+Number(owns(t,'repairDroneM'))+2*Number(owns(t,'swarmSplit')&&droneSource(t))>=2;};
 const deflection=(t:Tank)=>job(t.job).id==='fortress'||h(t,'deflect','absorbEnergy')||owns(t,'deflectM','absorbM');
 const define=(id:string,name:string,f:number,description:string,condition:string,limit:string,values:number[],compatible:(t:Tank)=>boolean=all,synergy:(t:Tank)=>boolean=compatible):Mutation=>({id,name,family:MUTATION_FAMILIES[f],description,condition,limit,values,compatible,synergy});
 export const MUTATIONS:Mutation[]=[
@@ -44,7 +45,7 @@ define('secondBoost','二段推進',4,'額外獨立衝刺儲備 1 次。','原�
 define('torrent','激流引擎',4,'高速移動每 0.5 秒留下尾跡，半徑 34、每 0.2 秒傷害 3。','速度超過基礎移速的 85%','存在 1.4 秒，每人最多 3 區',[.85,.5,34,1.4,3],all,t=>dash(t)||rank(t.progress,'mobility')>=3),
 define('drift','漂移射擊',4,'高速轉向或側移時主武器傷害 +25%。','速度超過 65%，側向角度差 >0.75','僅直接主攻擊',[.65,.75,.25],all,t=>dash(t)||rank(t.progress,'mobility')>=3),
 define('hunterMode','狩獵模式',4,'擊殺敵方坦克後 5 秒移速 +22%。','擊殺','與擊殺加速取較大值，不累乘',[5,.22],all,t=>h(t,'killSpeed')||job(t.job).family==='striker'),
-define('swarmSplit','蜂群分裂',5,'無人機被摧毀有 55% 機率分裂兩架微型機。','敵方擊毀非分裂無人機','存活 6 秒、遵守部署上限，不再分裂',[.55,6],summon),
+define('swarmSplit','蜂群分裂',5,'無人機被摧毀有 55% 機率分裂兩架微型機。','敵方擊毀非分裂無人機','存活 6 秒、遵守部署上限，不再分裂',[.55,6],droneSource),
 define('satellite','衛星核心',5,'獲得一座永久環繞微型砲台。','自動部署','可被摧毀，8 秒重建，射擊間隔 1.1 秒',[8,1.1],all,summon),
 define('factory','工廠戰車',5,'移動累積 4 秒生產一架攻擊無人機。','持續移動','最多 2 架，受部署上限約束',[4,2],all,summon),
 define('elite','精英機械',5,'召喚物傷害 +55%、耐久 +60%，總部署上限減少 2。','實際召喚物','至少保留 1 架，超額安靜回收',[1.55,1.6,2],summon),
