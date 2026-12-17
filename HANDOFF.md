@@ -1,4 +1,9 @@
 # CORE EVOLUTION 開發交接
+2026-12-17（台灣）｜v0.9.1 肉鴿變異隨機性修復
+- 基準 main cb6f193dec1efb2cd22f5da3e2df65bbe4f19fda（v0.9.0，M10 尚未開始）。src/main.ts 於正式模式 restart()（開始及重開共用入口）更新 seed；URL 顯式 seed 與隔離 scenario 固定種子維持。World／mutations／battlefield 既有種子流與候選快取無需重寫。
+- 82 項本機變異測試、TypeScript、正式建置通過；8種子首個三選一均不同、相同種子結果可重現。本機 Playwright 3/3 通過（正常入口／重開、固定 seed=0 與不同種子 Lv.5、手機跨門檻八次變異）；正式完整回歸／部署待CI確認。原32變異及50人競技不變。
+- 無新增素材、未啟動 M10；Notion 未指定。
+
 2026-12-16（台灣）｜M09 v0.9.0
 - 基準 main 8e005051f631ebf19c40e3071fc282a47b0546f8，遊戲發布基準05b18760f361c3bd325b8024db2df996520f308e。
 - src/core/battlefield.ts：四特殊、六事件、合法掉落／計分、補給、AI公開事件決策與記錄；World與Combat接線，src/render及main支援圖集、預警、雷達／HUD。正式模式八屬性與左右觸控保持，舊技能不恢復。

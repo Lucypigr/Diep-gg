@@ -25,7 +25,7 @@ test('desktop: start, shoot crystals, collect, allocate, pause, restart and clea
  await page.getByRole('button',{name:'暫停'}).click();const time=(await diag(page)).time;await page.waitForTimeout(400);expect((await diag(page)).time).toBe(time);await page.getByRole('button',{name:'重新開始'}).click();expect((await diag(page)).player.level).toBe(1);expect(errors).toEqual([]);
 });
 test('mobile simulated landscape and portrait: simultaneous touch and cancellation',async({browser})=>{
- const context=await browser.newContext({viewport:{width:844,height:390},isMobile:true,hasTouch:true,deviceScaleFactor:2});const page=await context.newPage();const errors:string[]=[];page.on('pageerror',e=>errors.push(e.message));await start(page);
+ const context=await browser.newContext({viewport:{width:844,height:390},isMobile:true,hasTouch:true,deviceScaleFactor:2});const page=await context.newPage();const errors:string[]=[];page.on('pageerror',e=>errors.push(e.message));await start(page,'?seed=7291');
  const a=await page.locator('#leftPad').boundingBox(),b=await page.locator('#rightPad').boundingBox();expect(a&&b).toBeTruthy();
  const cdp=await context.newCDPSession(page);const x=a!.x+a!.width*.77,y=a!.y+a!.height*.5,u=b!.x+b!.width*.77,v=b!.y+b!.height*.5;const old=await diag(page);
  await cdp.send('Input.dispatchTouchEvent',{type:'touchStart',touchPoints:[{x,y,id:1},{x:u,y:v,id:2}]});await page.waitForTimeout(900);const d=await diag(page);expect(d.player.x).toBeGreaterThan(old.player.x+40);expect(d.peakBullets).toBeGreaterThan(0);await cdp.send('Input.dispatchTouchEvent',{type:'touchCancel',touchPoints:[]});await page.waitForTimeout(650);const stopped=await diag(page);await page.waitForTimeout(500);expect(Math.abs((await diag(page)).player.x-stopped.player.x)).toBeLessThan(5);
@@ -41,10 +41,25 @@ test('death settlement and replay',async({page})=>{await start(page,'?scenario=d
 
 test('M02 public entry, scoreboard, radar and repeated restarts',async({page})=>{
  await page.setViewportSize({width:1280,height:720});await start(page);
- const d=await diag(page);expect(d.version).toBe('0.9.0');await expect(page.locator('.brand small')).toContainText('M09 · v0.9.0');expect(d.tanks).toBe(50);expect(d.alive).toBe(50);
+ const d=await diag(page);expect(d.version).toBe('0.9.1');await expect(page.locator('.brand small')).toContainText('M09 · v0.9.1');expect(d.tanks).toBe(50);expect(d.alive).toBe(50);
  await expect(page.locator('#alive')).toHaveText('50 / 50');await expect(page.locator('#ranking li')).toHaveCount(10);await page.locator('#rankToggle').click();await expect(page.locator('#ranking')).toBeHidden();await page.locator('#rankToggle').click();await expect(page.locator('#ranking')).toBeVisible();
  await page.screenshot({path:'test-results/m02-arena.png'});
- for(let i=0;i<3;i++){await page.getByRole('button',{name:'暫停'}).click();await page.getByRole('button',{name:'重新開始'}).click();const q=await diag(page);expect(q.tanks).toBe(50);expect(q.player.level).toBe(1);expect(q.score).toBe(0);}
+ let previous=d.seed;expect(Number.isInteger(previous)).toBe(true);
+ for(let i=0;i<3;i++){await page.getByRole('button',{name:'暫停'}).click();expect((await diag(page)).seed).toBe(previous);await page.getByRole('button',{name:'重新開始'}).click();const q=await diag(page);expect(q.seed).not.toBe(previous);previous=q.seed;expect(q.tanks).toBe(50);expect(q.player.level).toBe(1);expect(q.score).toBe(0);}
+ await page.getByRole('button',{name:'暫停'}).click();await page.getByRole('button',{name:'主選單'}).click();await page.getByRole('button',{name:'進入戰場'}).click();expect((await diag(page)).seed).not.toBe(previous);
+});
+test('M09.1 URL seed holds on replay, Lv.5 offers replay exactly and vary with seed',async({page})=>{
+ test.setTimeout(90000);
+ await start(page,'?seed=0');expect((await diag(page)).seed).toBe(0);
+ await page.locator('#pause').click();await page.getByRole('button',{name:'重新開始'}).click();expect((await diag(page)).seed).toBe(0);
+ const offer=async(seed:number)=>{
+  await page.goto('?scenario=mutation-test&seed='+seed);await page.getByRole('button',{name:'進入戰場'}).click();
+  await expect(page.locator('[data-mutation]')).toHaveCount(3);const d=await diag(page);expect(d.seed).toBe(seed);expect(d.player.mutationOffer.level).toBe(5);expect(new Set(d.player.mutationOffer.ids).size).toBe(3);
+  await page.setViewportSize({width:844,height:390});expect((await diag(page)).player.mutationOffer).toEqual(d.player.mutationOffer);
+  return d.player.mutationOffer.ids as string[];
+ };
+ const first=await offer(7291),other=await offer(8101);expect(other).not.toEqual(first);expect(await offer(7291)).toEqual(first);
+ console.log('BROWSER_FIRST_MUTATION',JSON.stringify({7291:first,8101:other}));
 });
 test('M02 continuous 60-second real browser performance',async({page})=>{
  test.setTimeout(110000);await installProbe(page,'high');await benchmark(page,'?seed=7291','m09-high-60sec',60);
@@ -253,7 +268,7 @@ test('M08.1 mobile portrait and landscape: live attribute purchase, no accidenta
  }
 });
 test('M08.1 public default is 50 attribute participants, legacy tree inaccessible during live game',async({page})=>{
- await start(page);const d=await diag(page);expect(d.version).toBe('0.9.0');expect(d.tanks).toBe(50);expect(d.growth).toBe('attributes');await page.locator('#skills').click();await expect(page.locator('#attributePanel')).toBeVisible();await expect(page.locator('[data-skill]')).toHaveCount(0);await expect(page.locator('[data-attribute=health]')).toBeDisabled();expect((await diag(page)).mode).toBe('playing');
+ await start(page);const d=await diag(page);expect(d.version).toBe('0.9.1');expect(d.tanks).toBe(50);expect(d.growth).toBe('attributes');await page.locator('#skills').click();await expect(page.locator('#attributePanel')).toBeVisible();await expect(page.locator('[data-skill]')).toHaveCount(0);await expect(page.locator('[data-attribute=health]')).toBeDisabled();expect((await diag(page)).mode).toBe('playing');
  await page.locator('#attributeClose').click();await page.locator('#pause').click();await page.getByRole('button',{name:'重新開始'}).click();expect((await diag(page)).player.spent).toBe(0);await expect(page.locator('#attributePanel')).toBeHidden();
 });
 test('M08.1 late 50-person attributes and mutations real browser load',async({page})=>{

@@ -3,7 +3,7 @@ import {World,type Tank} from '../src/core/world';
 import {MUTATIONS,MUTATION_MAP,MUTATION_LEVELS,mutationStats,nextMilestone,offerMutation,MV,rewindReady} from '../src/core/mutations';
 import {mutationSummary} from '../src/core/mutation-combat';
 import {CONFIG,OBSTACLES,dist2} from '../src/core/config';
-import {gain} from '../src/core/progression';
+import {gain,xpNeeded} from '../src/core/progression';
 import {JOBS,classStats} from '../src/core/jobs';
 import {M06_BUILDS,SKILLS,spent} from '../src/core/skills';
 import {COMBAT_LIMITS} from '../src/core/combat';
@@ -16,6 +16,22 @@ describe('M07 deterministic selection and evolution',()=>{
  it('32 unique classes, each 4 and complete effect/condition/limit/value data',()=>{expect(MUTATIONS).toHaveLength(32);expect(MUTATION_MAP.size).toBe(32);for(const m of MUTATIONS){expect(m.description&&m.condition&&m.limit).toBeTruthy();expect(m.values.length).toBeGreaterThan(0);}expect(new Set(MUTATIONS.map(m=>m.family)).size).toBe(8);});
  it('chronological Lv5 through 40 plus both evolution thresholds; preserved budget, all candidates legal, no reroll',()=>{const w=new World(7291,0,0,undefined,undefined,undefined,undefined,'legacy'),p=w.player;gain(p.progress,1e9);const history=[];for(let i=0;i<10;i++){const step=nextMilestone(p)!;history.push(step.level);if(step.kind==='evolve'){expect(w.evolve(p,step.level===8?'sniper':'rail')).toBe(true);continue;}const offer=w.mutationOffer(p)!;expect(offer.ids).toHaveLength(3);expect(new Set(offer.ids).size).toBe(3);expect(offerMutation(p)).toBe(offer);expect(offer.ids.every(id=>!p.mutation.owned.has(id)&&MUTATION_MAP.get(id)!.compatible(p))).toBe(true);expect(w.chooseMutation(p,'not-offered')).toBe(false);expect(w.chooseMutation(p,offer.ids[0])).toBe(true);expect(w.chooseMutation(p,offer.ids[0])).toBe(false);}expect(history).toEqual([5,8,10,15,20,22,25,30,35,40]);expect([...p.mutation.claimed]).toEqual(MUTATION_LEVELS);expect(p.mutation.owned.size).toBe(8);expect(p.progress.points+spent(p.progress)).toBe(39);expect(nextMilestone(p)).toBeUndefined();});
  it('candidate compatibility excludes effect prerequisites that cannot actually trigger',()=>{const {p}=fix([],'prototype',['conversion','selfDestruct','dashWave','residue']);for(const id of ['shieldBurst','fragmentStorm','epicenter','martyr','swarmSplit','secondBoost','eternalFire','perfectCharge'])expect(MUTATION_MAP.get(id)!.compatible(p),id).toBe(false);p.progress.skills.add('explosive');expect(MUTATION_MAP.get('fragmentStorm')!.compatible(p)).toBe(true);expect(MUTATION_MAP.get('eternalFire')!.compatible(p)).toBe(true);p.progress.skills.add('energyShield');expect(MUTATION_MAP.get('shieldBurst')!.compatible(p)).toBe(true);const {p:q}=fix([],'fusion');expect(MUTATION_MAP.get('spiral')!.compatible(q)).toBe(false);expect(MUTATION_MAP.get('perfectCharge')!.compatible(q)).toBe(true);});
+ it('formal Lv.5 offers, seeded resources, AI and event schedule vary across matches and replay exactly',()=>{
+  const sample=(seed:number)=>{
+   const w=new World(seed),p=w.player;
+   gain(p.progress,[1,2,3,4].reduce((n,l)=>n+xpNeeded(l),0));expect(p.progress.level).toBe(5);
+   const offer=w.mutationOffer(p)!;expect(offer.level).toBe(5);expect(new Set(offer.ids).size).toBe(3);
+   expect(offer.ids.every(id=>MUTATION_MAP.get(id)!.compatible(p)&&!p.mutation.owned.has(id))).toBe(true);
+   expect(w.mutationOffer(p)).toBe(offer);expect(p.mutation.owned.size).toBe(0);
+   const rocks=w.rocks.map(r=>[r.x,r.y,r.type]),ai=w.tanks.slice(1).map(t=>[t.x,t.y,t.brain.difficulty,t.brain.personality,t.brain.build.strategy]);
+   w.time=w.battlefield.nextAt;w.battlefield.tick(0);expect(w.battlefield.info).not.toBeNull();
+   return {offer:offer.ids,rocks,ai,event:w.battlefield.info,nextAt:w.battlefield.nextAt};
+  };
+  const seeds=[0,7291,8101,3917,20041,6673,0xffffffff,123456789];
+  const results=seeds.map(sample);for(let i=0;i<seeds.length;i++)expect(sample(seeds[i])).toEqual(results[i]);
+  for(const key of ['offer','rocks','ai','event'] as const)expect(new Set(results.map(r=>JSON.stringify(r[key]))).size,key).toBeGreaterThan(1);
+  console.log('FIRST_MUTATION_SEEDS',JSON.stringify(results.map((r,i)=>({seed:seeds[i],ids:r.offer}))));
+ });
  it('same seed reproduces candidate sequence, different seeds yield variety',()=>{const seq=(seed:number)=>{const w=new World(seed,0,0,undefined,undefined,undefined,undefined,'legacy');gain(w.player.progress,1e9);w.resolveMilestones(w.player);return [...w.player.mutation.owned];};expect(seq(7291)).toEqual(seq(7291));expect(new Set([1,2,3,4,5].map(i=>seq(i).join(','))).size).toBeGreaterThan(1);});
  it('no selection below threshold; unchosen effects and diagnostic grant unavailable in real game',()=>{const w=new World(1,0,0,undefined,undefined,undefined,undefined,'legacy'),p=w.player;expect(w.mutationOffer(p)).toBeNull();expect(w.grantLabMutation(p,'glass')).toBe(false);gain(p.progress,1e9);w.mutationOffer(p);expect(p.stats.maxHp).toBe(100);expect(p.mutation.owned.size).toBe(0);});
  it('each of 25 jobs has three legal options with full existing skill table available',()=>{for(const j of JOBS){const {w,p}=fix([],j.id);for(const s of SKILLS)p.progress.skills.add(s.id);for(let i=0;i<8;i++){const step=nextMilestone(p);if(step?.kind==='evolve'){w.evolve(p,step.level===8?'assault':p.job==='assault'?'storm':JOBS.find(v=>v.parent===p.job)!.id);i--;continue;}const o=w.mutationOffer(p)!;expect(o.ids.every(id=>MUTATION_MAP.get(id)!.compatible(p))).toBe(true);expect(w.chooseMutation(p,o.ids[0])).toBe(true);}expect(p.mutation.owned.size).toBe(8);}});

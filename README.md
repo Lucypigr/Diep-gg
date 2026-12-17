@@ -1,5 +1,5 @@
 # 鋼核進化 CORE EVOLUTION
-v0.9.0 · M09 動態戰場與特殊資源
+v0.9.1 · M09 動態戰場與特殊資源（變異隨機性修補）
 
 驗證分支 [Actions](https://github.com/Lucypigr/Diep-gg/actions/runs/49773835144)：481 Vitest＋37 Playwright＝518項全數通過；[測試截圖及五種子報表](https://github.com/Lucypigr/Diep-gg/actions/runs/49773835144/artifacts/16987556765)。同runner SwiftShader 1280×720 正常高畫質 v0.8.2→v0.9.0 15.98→16.04 FPS，固定密集彈道10.15→10.11 FPS，效能模式25.59 FPS（10秒）。非iPhone真機。
 
@@ -34,7 +34,7 @@ M08.1 驗證分支 [2a39bef](https://github.com/Lucypigr/Diep-gg/commit/2a39bef5
 - 職業測試場：主選單「職業測試場」或 `?scenario=job-lab`，可切換全部 25 種形態、測試目標與障礙，不計正式戰績。`?scenario=profession-stress` 為 50 輛混合形態合法投射物及能力密集負載；`?scenario=evolution-test` 為隔離的大 XP 碎片進化測試。
 - 預設 50 輛坦克，單局淘汰、25 分鐘上限；每拾取 100 XP 得 1 分、擊殺得 20 分，時間到只比較存活者。
 - 手機排行榜預設收合，雷達僅顯示 750 單位範圍敵人。
-- 固定種子：入口加上 `?seed=7291`（預設），舊 `?stress` URL 仍可使用，與正式規則相同。
+- 正式戰局每次開始／重開產生新的 32-bit 亂數種子；按「FPS」可查看當局 seed。入口加上 `?seed=7291` 可固定重現地圖、AI、變異及事件；隔離測試場未顯式指定 seed 時保留 7291。舊 `?stress` URL 仍可使用，與正式規則相同。
 - 畫質：在戰場右上角按 FX 依序切換自動、高、標準、效能；自動有 15/30 秒持續判定及冷卻，畫質偏好儲存於 LocalStorage。效能模式縮小實際繪圖緩衝區（長寬 70%），CSS 與世界視野不變。
 - 手機實測：按 FPS 或以 `?diagnostics=1` 進入，顯示 FPS、平均與 P95 影格時間、畫質及繪圖緩衝區、存活與彈量。
 - 開發診斷：`window.coreDiagnostics()`（唯讀；FPS、影格時間、AI / 模擬 / CPU 渲染建構耗時、坦克 / 投射物 / 資源 / 碎片數）。
